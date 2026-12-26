@@ -3,7 +3,7 @@
 以 **Three.js (WebGL)** 為核心製作的 2027 丁未羊年新年 3D 倒數動畫網站，內建 **Web Audio API** 高空煙火合成音效、手機陀螺儀微幅 3D 視差、台灣知名地標 3D 光絲天際線與平面無厚度絲綢香檳金排版。
 
 - **正式網址**：<https://www.shower.tw/>（同時支援 `/index` 與 `/index.html`）
-- **目前版本**：`v1.7.2`（於瀏覽器 Console 輸出）
+- **目前版本**：`v1.7.3`（於瀏覽器 Console 輸出）
 - **存放庫**：`shower220/myhome`（GitHub Pages）
 
 ## 動畫分鏡與時長
@@ -44,6 +44,7 @@
 
 ## 更新紀錄
 
+- **v1.7.3**（2026-12-26）：新增 `1200×630` 實機渲染社群分享縮圖 `og-image.jpg`（236 KB，含羊頭雙角、`2027`、`shower220`、左右煙火與台灣地標天際線），並於主頁與 `/index` 轉址頁補齊 `og:image` 與 `twitter:image` 標籤。
 - **v1.7.2**（2026-12-26）：更新頁面與 `/index` 轉址頁的 `<title>`、`<meta name="description">`、`og:*`、`twitter:*` 社群分享標籤（Title：`happy new year 2027`／Description：`小雨祝大家新年快樂`）。
 - **v1.7.1**（2026-12-26）：將頁面下方顯示的副標網址（3D 畫面底部、開場頁註腳與桌機左下角標示）精簡改為 `shower220`。
 - **v1.7.0**（2026-12-26）：循環背景音樂全面升級為 **Gemini API `lyria-4`** 生成的錄音室等級 60 秒 Pop EDM 派對音軌（`audio/bgm_2027.mp3`，經 `-14 LUFS` 響度正規化與首尾淡入淡出優化，942 KB）；透過 `MediaElementAudioSourceNode + GainNode` 串接 Web Audio，確保 iOS Safari / Android / 桌機皆可 3 秒柔美淡入與乾淨重播重置。
