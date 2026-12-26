@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>2028 Happy New Year｜www.shower.tw</title>
-  <meta name="description" content="2028 戊申金猴年 3D 新年倒數動畫｜www.shower.tw" />
-  <meta property="og:title" content="2028 Happy New Year｜www.shower.tw" />
-  <meta property="og:description" content="5 秒粒子倒數 × 台灣地標光絲天際線 × 祥羊獻瑞" />
+  <title>2027 Happy New Year｜www.shower.tw</title>
+  <meta name="description" content="2027 丁未羊年 3D 新年倒數動畫｜www.shower.tw" />
+  <meta property="og:title" content="2027 Happy New Year｜www.shower.tw" />
+  <meta property="og:description" content="5 秒粒子倒數 × 台灣地標光絲天際線 × 2027 祥羊獻瑞" />
   <meta name="theme-color" content="#040711" />
   <style>
     @font-face {
@@ -198,15 +198,15 @@
 
   <div id="loader">
     <div class="spinner"></div>
-    <p>PREPARING 2028</p>
+    <p>PREPARING 2027</p>
   </div>
 
   <button id="soundHint" type="button" aria-label="開啟音效">
     <span class="dot"></span>
-    <span>點擊開啟音效・重啟 2028 倒數</span>
+    <span>點擊開啟音效・重啟 2027 倒數</span>
   </button>
 
-  <div id="phaseLabel">2028 • v1.3.2</div>
+  <div id="phaseLabel">2027 • v1.4.0</div>
 
   <div id="hud">
     <button id="btnReplay" class="hud-btn" type="button" aria-label="Reload" title="Reload">
@@ -224,8 +224,8 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.3.2';
-  console.log(`[2028 Happy New Year] ${APP_VERSION} — www.shower.tw`);
+  const APP_VERSION = 'v1.4.0';
+  console.log(`[2027 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
   const T_COUNTDOWN = 5.0;  // 0.0 -> 5.0 (5, 4, 3, 2, 1)
@@ -1267,7 +1267,7 @@
 
   function createFlatGoldMaterial() {
     return new THREE.ShaderMaterial({
-      transparent: true, side: THREE.DoubleSide,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
       uniforms: { uOpacity: { value: 0 }, uBright: { value: 1.05 }, uSweep: { value: -0.25 } },
       vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `
@@ -1533,12 +1533,53 @@
     applyLayoutStatic();
   });
 
-  // 滑鼠／觸控微幅 3D 視差
+  // 滑鼠／觸控微幅 3D 視差 + 手機陀螺儀微幅前後景深與角度
   const pointer = { tx: 0, ty: 0, x: 0, y: 0 };
   window.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
     pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
     pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
   }, { passive: true });
+
+  const gyro = { active: false, listening: false, baseBeta: null, baseGamma: null, tx: 0, ty: 0, x: 0, y: 0 };
+  function handleDeviceOrientation(e) {
+    if (e.gamma === null || e.beta === null) return;
+    if (gyro.baseBeta === null) {
+      gyro.baseBeta = e.beta;
+      gyro.baseGamma = e.gamma;
+    }
+    // 非常柔和的基準點漂移適應，避免換姿勢後角度卡在邊緣
+    gyro.baseBeta += (e.beta - gyro.baseBeta) * 0.008;
+    gyro.baseGamma += (e.gamma - gyro.baseGamma) * 0.008;
+
+    const dg = Math.max(-24, Math.min(24, e.gamma - gyro.baseGamma)) / 24;
+    const db = Math.max(-24, Math.min(24, e.beta - gyro.baseBeta)) / 24;
+    gyro.tx = dg;
+    gyro.ty = db;
+    gyro.active = true;
+  }
+
+  function startGyroListener() {
+    if (gyro.listening || typeof window.DeviceOrientationEvent === 'undefined') return;
+    gyro.listening = true;
+    window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
+  }
+
+  async function enableGyro() {
+    if (typeof window.DeviceOrientationEvent === 'undefined') return;
+    if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+      try {
+        const res = await window.DeviceOrientationEvent.requestPermission();
+        if (res === 'granted') startGyroListener();
+      } catch {}
+    } else {
+      startGyroListener();
+    }
+  }
+  // Android 與不需授權的裝置直接啟用陀螺儀
+  if (typeof window.DeviceOrientationEvent !== 'undefined' && typeof window.DeviceOrientationEvent.requestPermission !== 'function') {
+    startGyroListener();
+  }
 
   // ==================== 動畫時間軸與觸發狀態 ====================
   let elapsed = 0;
@@ -1636,9 +1677,13 @@
 
   const phaseEl = document.getElementById('phaseLabel');
   function updateScene(t, dt) {
-    // 視差平滑
+    // 視差平滑（桌機使用滑鼠，手機優先使用陀螺儀微幅前後景深與旋轉）
     pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 4);
     pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 4);
+    gyro.x += (gyro.tx - gyro.x) * Math.min(1, dt * 3.2);
+    gyro.y += (gyro.ty - gyro.y) * Math.min(1, dt * 3.2);
+    const px = gyro.active ? gyro.x : pointer.x;
+    const py = gyro.active ? gyro.y : pointer.y;
 
     // 更新光纖脈衝流動（全程連續不中斷）
     for (const fm of fiberMats) {
@@ -1761,7 +1806,7 @@
     } else if (t < T_S03_END) {
       // S03：同一組星環平滑放平環抱腰際，金猴躍升頂端，平面 2028 綻放！
       const u = easeOutCubic((t - T_S02_END) / (T_S03_END - T_S02_END));
-      phaseEl.textContent = `S03 • 2028`;
+      phaseEl.textContent = `S03 • 2027`;
       ringsGroup.position.set(0, lerp(layout.ringBaseY * 0.65, layout.ringBaseY, u), lerp(-0.38, -0.45, u));
       ringsGroup.scale.setScalar(lerp(0.96 * rs, rs, u));
       ringsGroup.rotation.set(lerp(1.08, 1.4, u), lerp(0.12, 0.06, u), -0.06);
@@ -1795,7 +1840,7 @@
       // S04：同一組星環一鏡到底進入呼吸式無縫循環！
       const lt = t - T_S03_END;
       const reveal = easeOutCubic(clamp01(lt / 1.0));
-      phaseEl.textContent = `2028 • www.shower.tw`;
+      phaseEl.textContent = `2027 • www.shower.tw`;
       ringsGroup.position.set(0, layout.ringBaseY + Math.sin(lt * 0.5) * 0.045, -0.45);
       ringsGroup.scale.setScalar(rs);
       ringsGroup.rotation.set(1.4 + Math.sin(lt * 0.25) * 0.025, 0.06 + Math.cos(lt * 0.22) * 0.03, -0.06);
@@ -1842,8 +1887,20 @@
       camZ = baseCamZ + Math.sin(lt * 0.2) * 0.22;
     }
 
-    camera.position.set(camX + pointer.x * 0.55, camY - pointer.y * 0.3, camZ);
-    camera.lookAt(pointer.x * 0.12, lookY - pointer.y * 0.08, 0);
+    // 嚴格防護：透明度接近 0 時完全隱藏 2028 與 HAPPY NEW YEAR，避免深度或殘影干擾倒數畫面
+    text2028.visible = text2028Mat.uniforms.uOpacity.value > 0.005;
+    hnyText.visible = hnyMat.uniforms.uOpacity.value > 0.005;
+
+    // 細微陀螺儀／滑鼠 3D 角度與前後景深視差（幅值克制優雅，絕不頭暈）
+    const gZ = gyro.active ? gyro.y * 0.42 : 0;
+    const gRotY = gyro.active ? gyro.x * 0.052 : 0;
+    const gRotX = gyro.active ? gyro.y * 0.036 : 0;
+    ringsGroup.rotation.x += gRotX;
+    ringsGroup.rotation.y += gRotY;
+    monkeyGroup.rotation.y += gRotY * 0.7;
+
+    camera.position.set(camX + px * (gyro.active ? 0.38 : 0.55), camY - py * (gyro.active ? 0.24 : 0.3), camZ + gZ);
+    camera.lookAt(px * (gyro.active ? 0.09 : 0.12), lookY - py * 0.08, 0);
 
     updateFireworks(dt);
   }
@@ -1852,15 +1909,20 @@
   const soundHint = document.getElementById('soundHint');
 
   soundHint.addEventListener('click', async () => {
+    enableGyro();
     const on = await sfx.setEnabled(true);
     if (on) soundHint.classList.add('hidden');
     resetTimeline();
   });
 
   document.getElementById('btnReplay').addEventListener('click', () => {
+    enableGyro();
     paused = false;
     resetTimeline();
   });
+
+  // iOS 初次輕觸畫面時也靜默請求陀螺儀授權（不影響其他互動）
+  window.addEventListener('pointerdown', () => enableGyro(), { once: true, passive: true });
 
   // 啟動渲染迴圈
   document.getElementById('loader').classList.add('done');
