@@ -52,48 +52,88 @@
       display: block;
     }
 
-    /* 極簡音效解鎖提示膠囊（頂部中央） */
-    #soundHint {
+    /* 開場單一按鈕授權畫面（一次點擊同時開啟音效與手機陀螺儀） */
+    #entryOverlay {
       position: fixed;
-      top: max(18px, env(safe-area-inset-top));
-      left: 50%;
-      transform: translateX(-50%);
-      display: inline-flex;
+      inset: 0;
+      display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 8px 16px;
-      border-radius: 999px;
-      border: 1px solid rgba(245, 208, 138, 0.36);
-      background: rgba(8, 14, 28, 0.56);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      color: #ffe8b8;
-      font-size: 13px;
-      letter-spacing: 0.08em;
-      cursor: pointer;
-      z-index: 20;
-      transition: opacity 0.45s ease, transform 0.35s ease, border-color 0.25s ease;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 45%, rgba(12, 22, 44, 0.72) 0%, rgba(4, 7, 17, 0.9) 72%);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 30;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
     }
-    #soundHint:hover {
-      border-color: rgba(245, 208, 138, 0.72);
-      transform: translateX(-50%) translateY(-1px);
-    }
-    #soundHint.hidden {
+    #entryOverlay.hidden {
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transform: translateX(-50%) translateY(-10px);
     }
-    #soundHint .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #ffd37a;
-      box-shadow: 0 0 10px rgba(255, 211, 122, 0.9);
-      animation: pulseDot 1.6s ease-in-out infinite;
+    .entry-card {
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
     }
-    @keyframes pulseDot {
-      0%, 100% { opacity: 0.45; transform: scale(0.85); }
-      50% { opacity: 1; transform: scale(1.2); }
+    .entry-eyebrow {
+      font-family: 'MontserratSemi', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      color: rgba(245, 214, 152, 0.78);
+      text-transform: uppercase;
+    }
+    .entry-title {
+      font-family: 'SyneBold', sans-serif;
+      font-size: 46px;
+      line-height: 1;
+      margin: 0;
+      background: linear-gradient(180deg, #fff1c2 0%, #e8b85c 60%, #b87e2e 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: 0.04em;
+    }
+    .entry-desc {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.7;
+      color: rgba(245, 236, 218, 0.78);
+      letter-spacing: 0.04em;
+    }
+    #btnStart {
+      appearance: none;
+      margin-top: 6px;
+      padding: 13px 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 224, 155, 0.65);
+      background: linear-gradient(135deg, rgba(245, 200, 108, 0.24) 0%, rgba(188, 128, 46, 0.22) 100%);
+      color: #fff4d8;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(245, 200, 108, 0.18);
+      transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+    #btnStart:hover {
+      transform: translateY(-1px) scale(1.02);
+      border-color: rgba(255, 236, 188, 0.92);
+      background: linear-gradient(135deg, rgba(245, 200, 108, 0.34) 0%, rgba(204, 144, 58, 0.32) 100%);
+      box-shadow: 0 0 36px rgba(245, 200, 108, 0.32);
+    }
+    #btnStart:active {
+      transform: scale(0.98);
+    }
+    .entry-note {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: rgba(200, 212, 235, 0.5);
     }
 
     /* 下方無外框極簡單一重播 Icon */
@@ -201,12 +241,17 @@
     <p>PREPARING 2027</p>
   </div>
 
-  <button id="soundHint" type="button" aria-label="開啟音效">
-    <span class="dot"></span>
-    <span>點擊開啟音效・重啟 2027 倒數</span>
-  </button>
+  <div id="entryOverlay" role="dialog" aria-modal="true" aria-label="開始播放動畫">
+    <div class="entry-card">
+      <div class="entry-eyebrow">Happy New Year</div>
+      <h1 class="entry-title">2027</h1>
+      <p class="entry-desc">同意開啟音效與感應動態，即可開始播放完整 3D 倒數動畫</p>
+      <button id="btnStart" type="button">同意並開始播放</button>
+      <div class="entry-note">一次啟用聲音與手機陀螺儀微幅視差・www.shower.tw</div>
+    </div>
+  </div>
 
-  <div id="phaseLabel">2027 • v1.4.0</div>
+  <div id="phaseLabel">2027 • v1.5.0</div>
 
   <div id="hud">
     <button id="btnReplay" class="hud-btn" type="button" aria-label="Reload" title="Reload">
@@ -224,7 +269,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.4.0';
+  const APP_VERSION = 'v1.5.0';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -1582,6 +1627,7 @@
   }
 
   // ==================== 動畫時間軸與觸發狀態 ====================
+  let started = false;
   let elapsed = 0;
   let paused = false;
   let lastTs = 0;
@@ -1905,36 +1951,55 @@
     updateFireworks(dt);
   }
 
-  // ==================== UI 互動綁定（下方極簡僅保留 Reload） ====================
-  const soundHint = document.getElementById('soundHint');
+  // ==================== UI 互動綁定（單一按鈕同時授權音效與陀螺儀並開始播放） ====================
+  const entryOverlay = document.getElementById('entryOverlay');
+  const btnStart = document.getElementById('btnStart');
 
-  soundHint.addEventListener('click', async () => {
-    enableGyro();
-    const on = await sfx.setEnabled(true);
-    if (on) soundHint.classList.add('hidden');
+  btnStart.addEventListener('click', async () => {
+    // 必須於同步點擊手勢內同時呼叫音效解鎖與 iOS 陀螺儀權限請求
+    const audioTask = sfx.setEnabled(true);
+    const gyroTask = enableGyro();
+    await Promise.allSettled([audioTask, gyroTask]);
+
+    started = true;
+    paused = false;
+    entryOverlay.classList.add('hidden');
     resetTimeline();
   });
 
   document.getElementById('btnReplay').addEventListener('click', () => {
+    if (!started) {
+      btnStart.click();
+      return;
+    }
     enableGyro();
     paused = false;
     resetTimeline();
   });
 
-  // iOS 初次輕觸畫面時也靜默請求陀螺儀授權（不影響其他互動）
-  window.addEventListener('pointerdown', () => enableGyro(), { once: true, passive: true });
-
-  // 啟動渲染迴圈
+  // 載入後先渲染第 0 幀靜態星空背景，等使用者點擊「同意並開始播放」再啟動倒數
   document.getElementById('loader').classList.add('done');
+  updateScene(0, 0.016);
+  cdMat.uniforms.uOpacityMul.value = 0;
+  cdArc.visible = false;
+  cdHeadDot.visible = false;
+  cdTicks.material.uniforms.uOpacityMul.value = 0;
 
   function animate(ts) {
     requestAnimationFrame(animate);
     if (!lastTs) lastTs = ts;
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
-    if (!paused) {
+    if (started && !paused) {
       elapsed += dt;
       updateScene(elapsed, dt);
+    } else if (!started) {
+      // 開場畫面待機：保持背景星空微光緩慢呼吸，不偷跑倒數
+      globalDust.rotation.y += dt * 0.025;
+      for (const fm of fiberMats) {
+        fm.uniforms.uHead.value = ((fm.uniforms.uBaseHead.value + ts * 0.00025 * fm.uniforms.uSpeed.value) % 1 + 1) % 1;
+      }
+      ringsGroup.rotation.z += dt * 0.02;
     }
     composer.render();
   }
