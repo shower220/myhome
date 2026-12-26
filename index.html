@@ -251,7 +251,7 @@
     </div>
   </div>
 
-  <div id="phaseLabel">2027 • v1.5.4</div>
+  <div id="phaseLabel">2027 • v1.5.5</div>
 
   <div id="hud">
     <button id="btnReplay" class="hud-btn" type="button" aria-label="Reload" title="Reload">
@@ -269,7 +269,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.5.4';
+  const APP_VERSION = 'v1.5.5';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -386,24 +386,34 @@
       });
     }
 
+    ensureActive() {
+      if (!this.enabled || !this.ctx) return;
+      if (this.ctx.state !== 'running') {
+        try { this.ctx.resume(); } catch {}
+      }
+      const now = this.ctx.currentTime;
+      this.master.gain.setTargetAtTime(0.92, now, 0.05);
+    }
+
     async setEnabled(flag) {
       this.init();
       if (!this.ctx) return false;
-      if (flag && this.ctx.state === 'suspended') {
+      if (flag && this.ctx.state !== 'running') {
         try { await this.ctx.resume(); } catch {}
       }
       this.enabled = flag;
       const now = this.ctx.currentTime;
       this.master.gain.cancelScheduledValues(now);
-      this.master.gain.setTargetAtTime(flag ? 0.92 : 0.0001, now, flag ? 0.08 : 0.05);
+      this.master.gain.setTargetAtTime(flag ? 0.92 : 0.0001, now, flag ? 0.06 : 0.05);
       if (this.ambientGain) {
-        this.ambientGain.gain.setTargetAtTime(flag ? 0.34 : 0.0, now, 0.6);
+        this.ambientGain.gain.setTargetAtTime(flag ? 0.34 : 0.0, now, 0.5);
       }
       return this.enabled;
     }
 
     // 倒數清脆水晶鐘聲（音高隨 5→1 遞增）
     playTick(digit) {
+      this.ensureActive();
       if (!this.enabled || !this.ctx) return;
       const now = this.ctx.currentTime;
       const freqs = { 5: 523.25, 4: 587.33, 3: 659.25, 2: 783.99, 1: 987.77 };
@@ -447,6 +457,7 @@
 
     // 過場星塵升頻音 (S01 / S02)
     playSwell(duration = 1.8) {
+      this.ensureActive();
       if (!this.enabled || !this.ctx || !this.noiseBuf) return;
       const now = this.ctx.currentTime;
       const src = this.ctx.createBufferSource();
@@ -466,6 +477,7 @@
 
     // 金猴與玻璃環閃音和弦 (S02)
     playShimmer() {
+      this.ensureActive();
       if (!this.enabled || !this.ctx) return;
       const now = this.ctx.currentTime;
       [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
@@ -484,6 +496,7 @@
 
     // 2028 慶典揭幕大九和弦 (S03)
     playRevealChord() {
+      this.ensureActive();
       if (!this.enabled || !this.ctx) return;
       const now = this.ctx.currentTime;
       const chord = [130.81, 196.0, 261.63, 329.63, 392.0, 493.88, 587.33];
@@ -503,6 +516,7 @@
 
     // 跨年級高空大玉煙火（雙層超低音胸腔震動 + 立體聲雲層隆響 + 遠距多層迴響 + 大空間殘響，絕非乾扁爆竹聲）
     playFirework(volume = 0.34, pan = 0) {
+      this.ensureActive();
       if (!this.enabled || !this.ctx || !this.noiseBuf) return;
       const now = this.ctx.currentTime;
       const dest = this.fwBus || this.master;
@@ -735,7 +749,8 @@
         uHead: { value: headPos },
         uBaseHead: { value: headPos },
         uWidth: { value: headWidth },
-        uSpeed: { value: flowSpeed }
+        uSpeed: { value: flowSpeed },
+        uDraw: { value: 1.0 }
       },
       vertexShader: `
         varying vec2 vUv; varying float vDist; varying float vRim;
@@ -751,9 +766,14 @@
       `,
       fragmentShader: `
         uniform vec3 uColorA, uColorB;
-        uniform float uOpacity, uOpacityMul, uHead, uWidth;
+        uniform float uOpacity, uOpacityMul, uHead, uWidth, uDraw;
         varying vec2 vUv; varying float vDist; varying float vRim;
         void main() {
+          // 支援逐筆繪出動畫（uDraw: 0 → 1），並於筆尖位置產生璀璨亮光！
+          float drawMask = 1.0 - smoothstep(max(0.0, uDraw - 0.08), uDraw + 0.001, vUv.x);
+          float tipActive = smoothstep(0.0, 0.04, uDraw) * (1.0 - smoothstep(0.95, 1.0, uDraw));
+          float tipGlow = exp(-pow((vUv.x - uDraw) / 0.048, 2.0)) * tipActive;
+
           float endFade = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
           float d1 = abs(vUv.x - uHead);
           float d2 = 1.0 - d1;
@@ -761,7 +781,10 @@
           float depthFade = smoothstep(28.0, 6.0, vDist);
           vec3 col = mix(uColorA, uColorB, vUv.x);
           col = mix(col, vec3(1.0, 0.91, 0.7), pulse * 0.44);
-          float a = endFade * (0.24 + 0.76 * pulse) * (0.55 + 0.55 * vRim) * depthFade * uOpacity * uOpacityMul;
+          col = mix(col, vec3(1.0, 0.98, 0.9), tipGlow * 0.85);
+          float baseA = endFade * (0.24 + 0.76 * pulse) * (0.55 + 0.55 * vRim) * depthFade * uOpacity;
+          float a = (baseA * drawMask + tipGlow * 0.65 * uOpacity) * uOpacityMul;
+          if (a < 0.002) discard;
           gl_FragColor = vec4(col, a);
         }
       `
@@ -1071,8 +1094,10 @@
       ptsMat.uniforms.uForm.value = f;
       ptsMat.uniforms.uOpacityMul.value = opacity;
       for (const item of fiberItems) {
-        const localF = clamp01((f - item.delayStart) / Math.max(0.15, item.delayEnd - item.delayStart));
-        item.mat.uniforms.uOpacityMul.value = easeOutCubic(localF) * opacity;
+        const localF = clamp01((f - item.delayStart) / Math.max(0.18, item.delayEnd - item.delayStart));
+        const easedDraw = easeInOutCubic(localF);
+        item.mat.uniforms.uDraw.value = easedDraw;
+        item.mat.uniforms.uOpacityMul.value = (localF > 0.002 ? 1.0 : 0.0) * opacity;
       }
     };
     g.userData.setFormation(0.0, 0.0);
@@ -1689,6 +1714,7 @@
 
   function resetTimeline() {
     elapsed = 0;
+    lastTs = 0;
     lastTickDigit = 0;
     triggered = {};
     loopFwTimer = 1.6;
@@ -2036,9 +2062,17 @@
       btnStart.click();
       return;
     }
+    // Reload 時同步確保 AudioContext 喚醒且音效維持開啟，並即時播放第一聲倒數 5
+    sfx.setEnabled(true);
     enableGyro();
     paused = false;
     resetTimeline();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && sfx.enabled) {
+      sfx.ensureActive();
+    }
   });
 
   // 載入後先渲染第 0 幀靜態星空背景，等使用者點擊「同意並開始播放」再啟動倒數
