@@ -251,7 +251,7 @@
     </div>
   </div>
 
-  <div id="phaseLabel">2027 • v1.5.2</div>
+  <div id="phaseLabel">2027 • v1.5.3</div>
 
   <div id="hud">
     <button id="btnReplay" class="hud-btn" type="button" aria-label="Reload" title="Reload">
@@ -269,7 +269,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.5.2';
+  const APP_VERSION = 'v1.5.3';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -1332,6 +1332,57 @@
     });
   }
 
+  // 高解析度零破損文字貼圖 + 香檳金漸層流光掃描材質（徹底取代小字 ShapeGeometry 三角剖分破洞）
+  function createSharpGoldTextMesh(text, fontSpec, letterSpacingPx, width, height, material) {
+    const c = document.createElement('canvas');
+    c.width = 2048;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = fontSpec;
+    ctx.fillStyle = '#ffffff';
+    // 手動逐字計算字距（確保 iOS Safari / Android / 桌機排版 100% 一致，不依賴 ctx.letterSpacing）
+    const gap = parseFloat(letterSpacingPx) || 0;
+    const chars = [...text];
+    const widths = chars.map(ch => ctx.measureText(ch).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + gap * (chars.length - 1);
+    let cursor = (c.width - totalW) * 0.5;
+    chars.forEach((ch, i) => {
+      ctx.fillText(ch, cursor, c.height / 2 + 4);
+      cursor += widths[i] + gap;
+    });
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+
+    material.uniforms.uMap = { value: tex };
+    material.fragmentShader = `
+      uniform sampler2D uMap;
+      uniform float uOpacity, uBright, uSweep;
+      varying vec2 vUv;
+      void main() {
+        vec4 s = texture2D(uMap, vUv);
+        if (s.a < 0.01) discard;
+        vec3 topC = vec3(1.0, 0.92, 0.7);
+        vec3 midC = vec3(0.95, 0.74, 0.36);
+        vec3 botC = vec3(0.68, 0.45, 0.17);
+        float gy = clamp((vUv.y - 0.34) / 0.32, 0.0, 1.0);
+        vec3 col = gy > 0.5 ? mix(midC, topC, smoothstep(0.5, 1.0, gy)) : mix(botC, midC, smoothstep(0.0, 0.5, gy));
+        float diag = vUv.x * 0.9 + gy * 0.18;
+        float sweep = exp(-pow((diag - uSweep) / 0.12, 2.0));
+        col = mix(col, vec3(1.0, 0.97, 0.86), sweep * 0.48);
+        gl_FragColor = vec4(col * uBright, s.a * uOpacity);
+      }
+    `;
+    material.needsUpdate = true;
+    return new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+  }
+
   function createSubtitleMesh(text) {
     const c = document.createElement('canvas'); c.width = 2048; c.height = 280;
     const ctx = c.getContext('2d');
@@ -1468,9 +1519,10 @@
   scene.add(text2028);
 
   const hnyMat = createFlatGoldMaterial();
-  const hnyText = buildFlatText(paths.hny, hnyMat);
+  hnyMat.uniforms.uBright.value = 1.08;
+  const hnyText = createSharpGoldTextMesh('HAPPY NEW YEAR', '600 96px "MontserratSemi", "Avenir Next", sans-serif', '42px', 5.4, 0.68, hnyMat);
   hnyText.position.set(0, 1.25, 0.35);
-  hnyText.traverse((obj) => { if (obj.isMesh) obj.renderOrder = 1; });
+  hnyText.renderOrder = 2;
   scene.add(hnyText);
 
   const dividerGroup = new THREE.Group();
@@ -1519,8 +1571,8 @@
         subY: -1.96,
         subScale: 0.96,
         skyY: -4.15,
-        skyScaleX: 0.68,
-        skyScaleY: 1.18,
+        skyScaleX: 0.56,
+        skyScaleY: 1.12,
         fwSpreadX: 2.35,
         fwBaseY: 2.45
       };
