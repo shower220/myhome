@@ -251,7 +251,7 @@
     </div>
   </div>
 
-  <div id="phaseLabel">2027 • v1.5.5</div>
+  <div id="phaseLabel">2027 • v1.6.0</div>
 
   <div id="hud">
     <button id="btnReplay" class="hud-btn" type="button" aria-label="Reload" title="Reload">
@@ -269,7 +269,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.5.5';
+  const APP_VERSION = 'v1.6.0';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -315,18 +315,28 @@
       if (!AC) return;
       this.ctx = new AC();
 
-      // 主動態壓縮器（讓煙火宏亮飽滿、厚實震撼而不破音）
+      // 主動態壓縮器（讓煙火爆炸衝擊澎湃震撼且音樂清晰不破音）
       const comp = this.ctx.createDynamicsCompressor();
-      comp.threshold.value = -14;
-      comp.knee.value = 18;
-      comp.ratio.value = 4;
-      comp.attack.value = 0.01;
-      comp.release.value = 0.25;
+      comp.threshold.value = -10;
+      comp.knee.value = 16;
+      comp.ratio.value = 5.5;
+      comp.attack.value = 0.008;
+      comp.release.value = 0.22;
       comp.connect(this.ctx.destination);
 
       this.master = this.ctx.createGain();
       this.master.gain.value = 0.0001;
       this.master.connect(comp);
+
+      // 輕微類比軟飽和曲線（增加煙火爆炸的厚實澎湃力道！）
+      this.saturator = this.ctx.createWaveShaper();
+      const curve = new Float32Array(256);
+      for (let i = 0; i < 256; i++) {
+        const x = (i / 255) * 2 - 1;
+        curve[i] = Math.tanh(x * 2.2) / Math.tanh(2.2);
+      }
+      this.saturator.curve = curve;
+      this.saturator.oversample = '2x';
 
       // 建立 3.5 秒立體聲白噪音緩衝區供高空煙火隆響使用
       const len = Math.floor(this.ctx.sampleRate * 3.5);
@@ -358,11 +368,25 @@
       this.reverb.connect(rvGain);
       rvGain.connect(this.master);
 
-      // 煙火專用匯流排（同時送往直達聲與巨大夜空殘響）
+      // 煙火專用匯流排（經過類比暖飽和器強化爆炸衝擊，同時送往直達聲與巨大夜空殘響）
       this.fwBus = this.ctx.createGain();
-      this.fwBus.gain.value = 1.0;
-      this.fwBus.connect(this.master);
-      this.fwBus.connect(this.reverb);
+      this.fwBus.gain.value = 1.15;
+      this.fwBus.connect(this.saturator);
+      this.saturator.connect(this.master);
+      this.saturator.connect(this.reverb);
+
+      // 歡樂慶典循環音樂獨立匯流排（供 2027 出現後淡入與重播時乾淨淡出）
+      this.musicBus = this.ctx.createGain();
+      this.musicBus.gain.value = 0.0001;
+      this.musicBus.connect(this.master);
+      const mRev = this.ctx.createGain();
+      mRev.gain.value = 0.26;
+      this.musicBus.connect(mRev);
+      mRev.connect(this.reverb);
+      this.musicRunning = false;
+      this.musicTimer = null;
+      this.musicNextTime = 0;
+      this.musicStep = 0;
 
       // 極柔和午夜星穹氛圍底音（五度長音 Pad）
       this.ambientGain = this.ctx.createGain();
@@ -514,8 +538,8 @@
       });
     }
 
-    // 跨年級高空大玉煙火（雙層超低音胸腔震動 + 立體聲雲層隆響 + 遠距多層迴響 + 大空間殘響，絕非乾扁爆竹聲）
-    playFirework(volume = 0.34, pan = 0) {
+    // 跨年級高空大玉煙火（強烈低音爆炸衝擊 + 類比暖飽和 + 雲層隆響 + 遠距迴響 + 夜空殘響）
+    playFirework(volume = 0.46, pan = 0) {
       this.ensureActive();
       if (!this.enabled || !this.ctx || !this.noiseBuf) return;
       const now = this.ctx.currentTime;
@@ -528,70 +552,249 @@
         panner.connect(dest);
       }
 
-      // 1. 深遠柔和升空低風聲
-      const riseDur = 0.48;
+      // 1. 柔和升空風聲（短促拉引期待感）
+      const riseDur = 0.36;
       const rise = this.ctx.createBufferSource();
       rise.buffer = this.noiseBuf;
       const rFilter = this.ctx.createBiquadFilter();
       rFilter.type = 'bandpass';
-      rFilter.Q.value = 1.6;
-      rFilter.frequency.setValueAtTime(220, now);
-      rFilter.frequency.exponentialRampToValueAtTime(620, now + riseDur);
+      rFilter.Q.value = 1.5;
+      rFilter.frequency.setValueAtTime(240, now);
+      rFilter.frequency.exponentialRampToValueAtTime(680, now + riseDur);
       const rg = this.ctx.createGain();
       rg.gain.setValueAtTime(0.0005, now);
       rg.gain.linearRampToValueAtTime(volume * 0.14, now + riseDur * 0.72);
       rg.gain.exponentialRampToValueAtTime(0.0005, now + riseDur);
       rise.connect(rFilter); rFilter.connect(rg); rg.connect(out);
-      rise.start(now); rise.stop(now + riseDur + 0.05);
+      rise.start(now); rise.stop(now + riseDur + 0.04);
 
-      const tBoom = now + riseDur * 0.85;
+      const tBoom = now + riseDur * 0.82;
 
-      // 2. 雙層宏亮超低音震動（軟起音避開爆竹「啪」聲，營造渾厚「轟隆——」空氣壓力）
-      [[72, 24, 1.15, 0.95, 0], [116, 36, 0.85, 0.52, 0.028]].forEach(([f0, f1, dur, amp, dly]) => {
+      // 2. 強烈胸腔衝擊爆炸層（重低音大砲煙火瞬態「嘭轟！」）
+      [[175, 32, 0.32, 1.05, 0.014, 0], [82, 22, 1.25, 1.25, 0.028, 0.012], [128, 36, 0.85, 0.75, 0.022, 0.02]].forEach(([f0, f1, dur, amp, atk, dly]) => {
         const osc = this.ctx.createOscillator();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(f0 + Math.random() * 6, tBoom + dly);
+        osc.frequency.setValueAtTime(f0 + Math.random() * 8, tBoom + dly);
         osc.frequency.exponentialRampToValueAtTime(f1, tBoom + dly + dur);
         const og = this.ctx.createGain();
         og.gain.setValueAtTime(0.0008, tBoom + dly);
-        og.gain.linearRampToValueAtTime(volume * amp, tBoom + dly + 0.055);
-        og.gain.exponentialRampToValueAtTime(0.0006, tBoom + dly + dur + 0.15);
+        og.gain.linearRampToValueAtTime(volume * amp, tBoom + dly + atk);
+        og.gain.exponentialRampToValueAtTime(0.0006, tBoom + dly + dur + 0.18);
         osc.connect(og); og.connect(out);
-        osc.start(tBoom + dly); osc.stop(tBoom + dly + dur + 0.2);
+        osc.start(tBoom + dly); osc.stop(tBoom + dly + dur + 0.22);
       });
 
-      // 3. 超寬立體聲雲層隆響（嚴格壓低高頻至 580Hz → 95Hz，圓潤浩大無爆竹刺耳感）
+      // 3. 宏亮爆發空氣衝擊波（中低頻瞬間爆發 920Hz → 110Hz，紮實震撼絕不尖銳像爆竹）
+      const blast = this.ctx.createBufferSource();
+      blast.buffer = this.noiseBuf;
+      const blp = this.ctx.createBiquadFilter();
+      blp.type = 'lowpass';
+      blp.Q.value = 0.8;
+      blp.frequency.setValueAtTime(920, tBoom);
+      blp.frequency.exponentialRampToValueAtTime(110, tBoom + 0.52);
+      const bwg = this.ctx.createGain();
+      bwg.gain.setValueAtTime(0.001, tBoom);
+      bwg.gain.linearRampToValueAtTime(volume * 1.18, tBoom + 0.018);
+      bwg.gain.exponentialRampToValueAtTime(0.0006, tBoom + 0.68);
+      blast.connect(blp); blp.connect(bwg); bwg.connect(out);
+      blast.start(tBoom); blast.stop(tBoom + 0.72);
+
+      // 4. 超寬立體聲雲層隆響（綿延 3 秒浩大天空爆裂尾韻）
       const wash = this.ctx.createBufferSource();
       wash.buffer = this.noiseBuf;
       const lp = this.ctx.createBiquadFilter();
       lp.type = 'lowpass';
       lp.Q.value = 0.65;
-      lp.frequency.setValueAtTime(580, tBoom);
-      lp.frequency.exponentialRampToValueAtTime(95, tBoom + 2.8);
+      lp.frequency.setValueAtTime(640, tBoom);
+      lp.frequency.exponentialRampToValueAtTime(90, tBoom + 2.9);
       const wg = this.ctx.createGain();
       wg.gain.setValueAtTime(0.0008, tBoom);
-      wg.gain.linearRampToValueAtTime(volume * 0.95, tBoom + 0.085);
-      wg.gain.exponentialRampToValueAtTime(0.0005, tBoom + 3.0);
+      wg.gain.linearRampToValueAtTime(volume * 1.05, tBoom + 0.075);
+      wg.gain.exponentialRampToValueAtTime(0.0005, tBoom + 3.15);
       wash.connect(lp); lp.connect(wg); wg.connect(out);
-      wash.start(tBoom); wash.stop(tBoom + 3.1);
+      wash.start(tBoom); wash.stop(tBoom + 3.25);
 
-      // 4. 雙重高樓／遠山延遲立體聲迴響（塑造開闊跨年現場的巨大規模感）
-      [[0.38, 0.42, 340, 82, -pan * 0.65], [0.85, 0.26, 250, 68, pan * 0.85]].forEach(([dly, amp, f0, f1, ePan]) => {
+      // 5. 雙重高樓／遠山延遲立體聲迴響（塑造開闊跨年現場巨大爆炸規模感）
+      [[0.36, 0.48, 380, 82, -pan * 0.65], [0.84, 0.3, 270, 66, pan * 0.85]].forEach(([dly, amp, f0, f1, ePan]) => {
         const echo = this.ctx.createBufferSource();
         echo.buffer = this.noiseBuf;
         const elp = this.ctx.createBiquadFilter();
         elp.type = 'lowpass';
         elp.frequency.setValueAtTime(f0, tBoom + dly);
-        elp.frequency.exponentialRampToValueAtTime(f1, tBoom + dly + 1.9);
+        elp.frequency.exponentialRampToValueAtTime(f1, tBoom + dly + 2.0);
         const eg = this.ctx.createGain();
         eg.gain.setValueAtTime(0.0006, tBoom + dly);
-        eg.gain.linearRampToValueAtTime(volume * amp, tBoom + dly + 0.14);
-        eg.gain.exponentialRampToValueAtTime(0.0004, tBoom + dly + 2.1);
+        eg.gain.linearRampToValueAtTime(volume * amp, tBoom + dly + 0.12);
+        eg.gain.exponentialRampToValueAtTime(0.0004, tBoom + dly + 2.2);
         const ep = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
         echo.connect(elp); elp.connect(eg);
         if (ep) { ep.pan.value = ePan; eg.connect(ep); ep.connect(dest); } else { eg.connect(dest); }
-        echo.start(tBoom + dly); echo.stop(tBoom + dly + 2.2);
+        echo.start(tBoom + dly); echo.stop(tBoom + dly + 2.3);
       });
+    }
+
+    // ==================== 64 秒歡樂慶典循環音樂（C 大調 120 BPM × 32 小節，4 段編曲層次演進） ====================
+    startCelebrationMusic() {
+      if (!this.enabled || !this.ctx || this.musicRunning) return;
+      this.ensureActive();
+      this.musicRunning = true;
+      this.musicStep = 0; // 每步為 8 分音符（0.25s，512 步 = 64 秒無縫循環！）
+      this.musicNextTime = this.ctx.currentTime + 0.08;
+
+      const now = this.ctx.currentTime;
+      this.musicBus.gain.cancelScheduledValues(now);
+      this.musicBus.gain.setValueAtTime(0.0001, now);
+      this.musicBus.gain.linearRampToValueAtTime(0.46, now + 3.2); // 柔美 3.2 秒淡入
+
+      // MIDI 音高轉頻率
+      const m2f = (n) => 440 * Math.pow(2, (n - 69) / 12);
+
+      // 8 小節明亮慶典和弦進行（每小節 8 步，重複 4 次 = 32 小節 ≈ 64 秒）
+      const chords = [
+        [48, 60, 64, 67], // C
+        [47, 59, 62, 67], // G/B
+        [45, 57, 60, 64], // Am
+        [41, 53, 57, 60], // F
+        [48, 60, 64, 67], // C
+        [40, 55, 59, 64], // Em
+        [41, 53, 57, 64], // Fmaj7
+        [43, 55, 59, 62]  // G7
+      ];
+
+      // 歡樂明亮主旋律動機（每小節 8 步，null 為延音/休止）
+      const melodyA = [
+        [72, 74, 76, null, 79, null, 76, 74],
+        [74, null, 71, 74, 79, null, 74, null],
+        [76, 74, 72, null, 69, null, 72, 76],
+        [77, null, 76, 74, 72, null, null, null],
+        [72, 76, 79, null, 81, 79, 76, 72],
+        [79, null, 76, 74, 71, null, 74, 76],
+        [77, 76, 74, 72, 69, null, 72, 77],
+        [79, null, 74, null, 71, 72, 74, null]
+      ];
+      const melodyB = [
+        [84, null, 79, 81, 84, null, 79, 76],
+        [83, null, 79, null, 74, 76, 79, null],
+        [81, null, 76, 79, 81, null, 76, 72],
+        [81, 79, 77, null, 76, null, 72, null],
+        [84, 83, 81, 79, 76, null, 79, 84],
+        [83, null, 79, 76, 74, null, 79, null],
+        [81, null, 77, 74, 72, null, 77, 81],
+        [79, 81, 83, null, 84, null, 79, null]
+      ];
+
+      const scheduleNote = (freq, start, dur, type, amp, cutoff = 2800) => {
+        const osc = this.ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.value = cutoff;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0005, start);
+        g.gain.linearRampToValueAtTime(amp, start + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0005, start + dur);
+        osc.connect(filt); filt.connect(g); g.connect(this.musicBus);
+        osc.start(start); osc.stop(start + dur + 0.04);
+      };
+
+      const scheduleShaker = (start, amp) => {
+        const s = this.ctx.createBufferSource();
+        s.buffer = this.noiseBuf;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 5200;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0005, start);
+        g.gain.linearRampToValueAtTime(amp, start + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0004, start + 0.065);
+        s.connect(hp); hp.connect(g); g.connect(this.musicBus);
+        s.start(start); s.stop(start + 0.08);
+      };
+
+      const scheduleKick = (start, amp) => {
+        const o = this.ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(118, start);
+        o.frequency.exponentialRampToValueAtTime(44, start + 0.14);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0008, start);
+        g.gain.linearRampToValueAtTime(amp, start + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0005, start + 0.18);
+        o.connect(g); g.connect(this.musicBus);
+        o.start(start); o.stop(start + 0.2);
+      };
+
+      const stepDur = 0.25; // 120 BPM 八分音符
+      const scheduler = () => {
+        if (!this.musicRunning || !this.enabled || !this.ctx) return;
+        const ahead = this.ctx.currentTime + 0.3;
+        while (this.musicNextTime < ahead) {
+          const stepInLoop = this.musicStep % 256; // 32 小節 × 8 步 = 256 步 = 64 秒！
+          const bar = Math.floor(stepInLoop / 8);  // 0..31
+          const section = Math.floor(bar / 8);     // 0:柔和開場 1:輕快律動 2:歡樂高潮 3:星光收束
+          const chordIdx = bar % 8;
+          const sub = stepInLoop % 8;              // 0..7
+          const t = this.musicNextTime;
+          const ch = chords[chordIdx];
+
+          // 溫暖和弦 Pad（每小節第 1 拍長音鋪底）
+          if (sub === 0) {
+            ch.forEach((n, idx) => {
+              if (idx === 0) return;
+              scheduleNote(m2f(n), t, stepDur * 7.8, 'triangle', section === 2 ? 0.068 : 0.052, 1100);
+            });
+          }
+
+          // 輕盈分解和弦／豎琴琶音
+          const arpNote = ch[1 + (sub % 3)] + (section === 2 && sub >= 4 ? 12 : 0);
+          scheduleNote(m2f(arpNote), t, stepDur * 1.4, 'sine', section === 0 ? 0.045 : 0.058, 3200);
+
+          // 主旋律（第 2 段起加入高潮旋律 melodyB）
+          const mel = section === 2 ? melodyB[chordIdx][sub] : (section === 3 ? (sub % 2 === 0 ? melodyA[chordIdx][sub] : null) : melodyA[chordIdx][sub]);
+          if (mel !== null) {
+            scheduleNote(m2f(mel), t, stepDur * 1.9, section === 2 ? 'triangle' : 'sine', section === 2 ? 0.088 : 0.072, 3600);
+            // 清脆鐘琴泛音點綴
+            if (section === 1 || section === 2 || sub === 0) {
+              scheduleNote(m2f(mel + 12), t, stepDur * 1.1, 'sine', 0.028, 5200);
+            }
+          }
+
+          // 第 1, 2 段加入歡樂彈性低音與柔和節拍
+          if (section === 1 || section === 2) {
+            if (sub === 0 || sub === 4) {
+              scheduleNote(m2f(ch[0]), t, stepDur * 2.2, 'triangle', 0.14, 480);
+              scheduleKick(t, section === 2 ? 0.18 : 0.12);
+            }
+            if (sub === 2 || sub === 6) {
+              scheduleShaker(t, section === 2 ? 0.042 : 0.028);
+            } else if (section === 2) {
+              scheduleShaker(t, 0.016);
+            }
+          } else if (section === 3 && sub === 0) {
+            scheduleNote(m2f(ch[0]), t, stepDur * 5.0, 'sine', 0.09, 420);
+          }
+
+          this.musicNextTime += stepDur;
+          this.musicStep++;
+        }
+      };
+
+      scheduler();
+      this.musicTimer = setInterval(scheduler, 90);
+    }
+
+    stopCelebrationMusic() {
+      this.musicRunning = false;
+      if (this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
+      if (this.musicBus && this.ctx) {
+        const now = this.ctx.currentTime;
+        this.musicBus.gain.cancelScheduledValues(now);
+        this.musicBus.gain.setTargetAtTime(0.0001, now, 0.08);
+      }
     }
   }
   const sfx = new SoundEngine();
@@ -1713,6 +1916,7 @@
   let loopFwTimer = 0;
 
   function resetTimeline() {
+    sfx.stopCelebrationMusic();
     elapsed = 0;
     lastTs = 0;
     lastTickDigit = 0;
@@ -1821,7 +2025,7 @@
     if (t >= T_COUNTDOWN && !triggered.s01) {
       triggered.s01 = true;
       sfx.playSwell(2.1);
-      spawnFirework(0, layout.cdCenterY, -3.8, layout.isPortrait ? 3.2 : 3.6, 0, true, 0.36);
+      spawnFirework(0, layout.cdCenterY, -3.8, layout.isPortrait ? 3.2 : 3.6, 0, true, 0.56);
     }
     if (t >= T_S01_END && !triggered.s02) {
       triggered.s02 = true;
@@ -1830,13 +2034,17 @@
     if (t >= T_S02_END && !triggered.s03) {
       triggered.s03 = true;
       sfx.playRevealChord();
-      spawnFirework(-layout.fwSpreadX, layout.fwBaseY, -5.0, layout.isPortrait ? 2.6 : 3.1, 0, true, 0.44);
-      spawnFirework(layout.fwSpreadX, layout.fwBaseY - 0.05, -4.9, layout.isPortrait ? 2.65 : 3.2, 1, true, 0.38);
+      spawnFirework(-layout.fwSpreadX, layout.fwBaseY, -5.0, layout.isPortrait ? 2.6 : 3.1, 0, true, 0.72);
+      spawnFirework(layout.fwSpreadX, layout.fwBaseY - 0.05, -4.9, layout.isPortrait ? 2.65 : 3.2, 1, true, 0.64);
     }
-    if (t >= T_S02_END + 0.7 && !triggered.s03b) {
+    if (t >= T_S02_END + 0.5 && !triggered.music) {
+      triggered.music = true;
+      sfx.startCelebrationMusic();
+    }
+    if (t >= T_S02_END + 0.75 && !triggered.s03b) {
       triggered.s03b = true;
-      spawnFirework(-layout.fwSpreadX * 0.72, layout.fwBaseY + 0.65, -5.8, layout.isPortrait ? 2.1 : 2.5, 2, true, 0.28);
-      spawnFirework(layout.fwSpreadX * 0.76, layout.fwBaseY + 0.5, -5.6, layout.isPortrait ? 2.15 : 2.5, 3, true, 0.26);
+      spawnFirework(-layout.fwSpreadX * 0.72, layout.fwBaseY + 0.65, -5.8, layout.isPortrait ? 2.1 : 2.5, 2, true, 0.48);
+      spawnFirework(layout.fwSpreadX * 0.76, layout.fwBaseY + 0.5, -5.6, layout.isPortrait ? 2.15 : 2.5, 3, true, 0.46);
     }
 
     // ========== 全程唯一連續的主角圓環：永遠可見、連續變形 ==========
@@ -2002,7 +2210,7 @@
         const side = Math.random() > 0.5 ? 1 : -1;
         const fx = layout.isPortrait ? side * (1.5 + Math.random() * 1.35) : side * (3.8 + Math.random() * 1.8);
         const fy = layout.isPortrait ? (2.5 + Math.random() * 1.8) : (1.4 + Math.random() * 1.2);
-        spawnFirework(fx, fy, -5.0 - Math.random() * 1.2, layout.isPortrait ? 2.1 + Math.random() * 0.6 : 2.4 + Math.random() * 0.8, null, true, 0.28);
+        spawnFirework(fx, fy, -5.0 - Math.random() * 1.2, layout.isPortrait ? 2.1 + Math.random() * 0.6 : 2.4 + Math.random() * 0.8, null, true, 0.46);
         loopFwTimer = 2.2 + Math.random() * 1.6;
       }
 
