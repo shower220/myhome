@@ -251,7 +251,7 @@
     </div>
   </div>
 
-  <div id="phaseLabel">2027 • v1.5.3</div>
+  <div id="phaseLabel">2027 • v1.5.4</div>
 
   <div id="hud">
     <button id="btnReplay" class="hud-btn" type="button" aria-label="Reload" title="Reload">
@@ -269,7 +269,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.5.3';
+  const APP_VERSION = 'v1.5.4';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -1649,8 +1649,8 @@
     gyro.baseBeta += (e.beta - gyro.baseBeta) * 0.008;
     gyro.baseGamma += (e.gamma - gyro.baseGamma) * 0.008;
 
-    const dg = Math.max(-24, Math.min(24, e.gamma - gyro.baseGamma)) / 24;
-    const db = Math.max(-24, Math.min(24, e.beta - gyro.baseBeta)) / 24;
+    const dg = Math.max(-18, Math.min(18, e.gamma - gyro.baseGamma)) / 18;
+    const db = Math.max(-18, Math.min(18, e.beta - gyro.baseBeta)) / 18;
     gyro.tx = dg;
     gyro.ty = db;
     gyro.active = true;
@@ -1775,11 +1775,11 @@
 
   const phaseEl = document.getElementById('phaseLabel');
   function updateScene(t, dt) {
-    // 視差平滑（桌機使用滑鼠，手機優先使用陀螺儀微幅前後景深與旋轉）
-    pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 4);
-    pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 4);
-    gyro.x += (gyro.tx - gyro.x) * Math.min(1, dt * 3.2);
-    gyro.y += (gyro.ty - gyro.y) * Math.min(1, dt * 3.2);
+    // 視差平滑（桌機使用滑鼠，手機優先使用陀螺儀多層次裸眼 3D 視差）
+    pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 4.8);
+    pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 4.8);
+    gyro.x += (gyro.tx - gyro.x) * Math.min(1, dt * 4.4);
+    gyro.y += (gyro.ty - gyro.y) * Math.min(1, dt * 4.4);
     const px = gyro.active ? gyro.x : pointer.x;
     const py = gyro.active ? gyro.y : pointer.y;
 
@@ -1985,20 +1985,32 @@
       camZ = baseCamZ + Math.sin(lt * 0.2) * 0.22;
     }
 
-    // 嚴格防護：透明度接近 0 時完全隱藏 2028 與 HAPPY NEW YEAR，避免深度或殘影干擾倒數畫面
+    // 嚴格防護：透明度接近 0 時完全隱藏 2027 與 HAPPY NEW YEAR，避免深度或殘影干擾倒數畫面
     text2028.visible = text2028Mat.uniforms.uOpacity.value > 0.005;
     hnyText.visible = hnyMat.uniforms.uOpacity.value > 0.005;
 
-    // 細微陀螺儀／滑鼠 3D 角度與前後景深視差（幅值克制優雅，絕不頭暈）
-    const gZ = gyro.active ? gyro.y * 0.42 : 0;
-    const gRotY = gyro.active ? gyro.x * 0.052 : 0;
-    const gRotX = gyro.active ? gyro.y * 0.036 : 0;
-    ringsGroup.rotation.x += gRotX;
-    ringsGroup.rotation.y += gRotY;
-    monkeyGroup.rotation.y += gRotY * 0.7;
+    // 多層次 3D 裸眼視差（依前景／中景／遠景產生明顯但優雅的立體景深分離）
+    const gZ = gyro.active ? py * 0.72 : 0;
+    const pRotY = px * (gyro.active ? 0.115 : 0.085);
+    const pRotX = py * (gyro.active ? 0.075 : 0.055);
 
-    camera.position.set(camX + px * (gyro.active ? 0.38 : 0.55), camY - py * (gyro.active ? 0.24 : 0.3), camZ + gZ);
-    camera.lookAt(px * (gyro.active ? 0.09 : 0.12), lookY - py * 0.08, 0);
+    // 中景星環與立體羊頭雕塑隨視角輕盈轉動
+    ringsGroup.rotation.x += pRotX;
+    ringsGroup.rotation.y += pRotY;
+    monkeyGroup.rotation.y += pRotY * 1.15;
+    monkeyGroup.position.x += px * 0.14;
+
+    // 前景文字微浮動（與中景星環拉開立體空間差）
+    text2028.position.x = px * 0.16;
+    hnyText.position.x = px * 0.2;
+    subText.position.x = px * 0.1;
+
+    // 遠景地標與星空微反向推移
+    skyline.position.x = -px * 0.22;
+    globalDust.rotation.x = -py * 0.035;
+
+    camera.position.set(camX + px * (gyro.active ? 0.78 : 1.05), camY - py * (gyro.active ? 0.48 : 0.58), camZ + gZ);
+    camera.lookAt(px * (gyro.active ? 0.16 : 0.2), lookY - py * 0.12, 0);
 
     updateFireworks(dt);
   }
