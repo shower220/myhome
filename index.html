@@ -213,20 +213,6 @@
       display: block;
     }
 
-    /* 左下角細微場景進度標籤 */
-    #phaseLabel {
-      position: fixed;
-      left: max(18px, env(safe-area-inset-left));
-      bottom: max(22px, env(safe-area-inset-bottom));
-      font-size: 11px;
-      letter-spacing: 0.16em;
-      color: rgba(245, 218, 165, 0.55);
-      pointer-events: none;
-      z-index: 15;
-      font-variant-numeric: tabular-nums;
-      transition: opacity 0.4s ease;
-    }
-
     /* 載入過場遮罩 */
     #loader {
       position: fixed;
@@ -264,7 +250,6 @@
       #hud {
         bottom: max(16px, env(safe-area-inset-bottom));
       }
-      #phaseLabel { display: none; }
     }
   </style>
   <script type="importmap">
@@ -295,8 +280,6 @@
     </div>
   </div>
 
-  <div id="phaseLabel">2027 • v1.7.5</div>
-
   <div id="hud">
     <button id="btnReplay" class="hud-btn" type="button" aria-label="Reload" title="Reload">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -313,7 +296,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.7.5';
+  const APP_VERSION = 'v1.7.6';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — shower220`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -1983,7 +1966,6 @@
     cdTicks.material.uniforms.uOpacityMul.value = tickFade;
   }
 
-  const phaseEl = document.getElementById('phaseLabel');
   function updateScene(t, dt) {
     // 視差平滑（桌機使用滑鼠，手機優先使用陀螺儀多層次裸眼 3D 視差）
     pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 4.8);
@@ -2036,7 +2018,6 @@
     if (t < T_COUNTDOWN) {
       // S00：正對鏡頭的完美倒數圓環（與絕對置中的 5→1 共享圓心 (0, layout.cdCenterY, 0)）
       const p = t / T_COUNTDOWN;
-      phaseEl.textContent = `COUNTDOWN • ${5 - Math.floor(t)}`;
       ringsGroup.position.set(0, layout.cdCenterY, 0);
       ringsGroup.scale.setScalar(layout.cdScale + Math.sin(t * Math.PI * 2) * 0.004);
       ringsGroup.rotation.set(0, 0, 0);
@@ -2057,7 +2038,6 @@
     } else if (t < T_S01_END) {
       // S01：同一個倒數圓環直接放大、向後傾倒旋轉成 3D 立體星河舞台！
       const u = easeInOutCubic((t - T_COUNTDOWN) / (T_S01_END - T_COUNTDOWN));
-      phaseEl.textContent = `S01 • 星環展開`;
       ringsGroup.position.set(0, lerp(layout.cdCenterY, -0.02, u), lerp(0, -0.25, u));
       ringsGroup.scale.setScalar(lerp(layout.cdScale, 0.88 * rs, u));
       ringsGroup.rotation.set(lerp(0, 0.62, u), lerp(0, 0.3, u), lerp(0, -0.05, u));
@@ -2091,7 +2071,6 @@
       // S02：同一組星環繼續流轉收斂傾角，四散粒子分層凝聚：頭耳 → 軀幹四肢 → 經典捲尾一筆收尾！
       const u = easeInOutCubic((t - T_S01_END) / (T_S02_END - T_S01_END));
       const rawU = clamp01((t - T_S01_END) / (T_S02_END - T_S01_END));
-      phaseEl.textContent = `S02 • 祥羊現蹤`;
       ringsGroup.position.set(0, lerp(-0.02, layout.ringBaseY * 0.65, u), lerp(-0.25, -0.38, u));
       ringsGroup.scale.setScalar(lerp(0.88 * rs, 0.96 * rs, u));
       ringsGroup.rotation.set(lerp(0.62, 1.08, u), lerp(0.3, 0.12, u), lerp(-0.05, -0.06, u));
@@ -2118,7 +2097,6 @@
     } else if (t < T_S03_END) {
       // S03：同一組星環平滑放平環抱腰際，金猴躍升頂端，平面 2028 綻放！
       const u = easeOutCubic((t - T_S02_END) / (T_S03_END - T_S02_END));
-      phaseEl.textContent = `S03 • 2027`;
       ringsGroup.position.set(0, lerp(layout.ringBaseY * 0.65, layout.ringBaseY, u), lerp(-0.38, -0.45, u));
       ringsGroup.scale.setScalar(lerp(0.96 * rs, rs, u));
       ringsGroup.rotation.set(lerp(1.08, 1.4, u), lerp(0.12, 0.06, u), -0.06);
@@ -2152,7 +2130,6 @@
       // S04：同一組星環一鏡到底進入呼吸式無縫循環！
       const lt = t - T_S03_END;
       const reveal = easeOutCubic(clamp01(lt / 1.0));
-      phaseEl.textContent = `2027 • shower220`;
       ringsGroup.position.set(0, layout.ringBaseY + Math.sin(lt * 0.5) * 0.045, -0.45);
       ringsGroup.scale.setScalar(rs);
       ringsGroup.rotation.set(1.4 + Math.sin(lt * 0.25) * 0.025, 0.06 + Math.cos(lt * 0.22) * 0.03, -0.06);
