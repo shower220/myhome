@@ -227,7 +227,7 @@
     <span>點擊開啟音效・重啟 2028 倒數</span>
   </button>
 
-  <div id="phaseLabel">2028 • v1.0.1</div>
+  <div id="phaseLabel">2028 • v1.1.0</div>
 
   <nav id="hud" aria-label="動畫控制列">
     <button id="btnAudio" class="hud-btn" type="button" title="切換音效">
@@ -252,15 +252,15 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.0.1';
+  const APP_VERSION = 'v1.1.0';
   console.log(`[2028 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
-  // 時間軸設定（秒）：5s 粒子倒數 + 8.5s 主演繹 → S04 無縫循環
+  // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 金猴匯聚 → 2028 揭幕 → S04 無縫循環
   const T_COUNTDOWN = 5.0;  // 0.0 -> 5.0 (5, 4, 3, 2, 1)
-  const T_S01_END   = 7.0;  // 5.0 -> 7.0 星塵甦醒
-  const T_S02_END   = 9.2;  // 7.0 -> 9.2 光環收束・立體金猴
-  const T_S03_END   = 11.5; // 9.2 -> 11.5 平面 2028 誕生與煙火
-  const T_MAIN_END  = 13.5; // 11.5 -> 13.5 -> ∞ S04 無縫循環定格
+  const T_S01_END   = 7.3;  // 5.0 -> 7.3 倒數環平滑傾倒放大，星塵擴散
+  const T_S02_END   = 9.5;  // 7.3 -> 9.5 同環中央凝聚立體金猴光雕
+  const T_S03_END   = 11.7; // 9.5 -> 11.7 金猴躍升，平面 2028 綻放與煙火
+  const T_MAIN_END  = 13.5; // 11.7 -> 13.5 -> ∞ 進入 S04 無縫循環定格
 
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -444,51 +444,77 @@
       });
     }
 
-    // 物理合成高空煙火「嘭」與細碎餘燼噼啪
-    playFirework(volume = 0.24) {
+    // 物理合成高空大型煙火（柔和升空呼嘯 + 深沉圓潤爆裂 + 寬闊天空低中頻迴響，無鞭炮尖銳噼啪聲）
+    playFirework(volume = 0.24, pan = 0) {
       if (!this.enabled || !this.ctx || !this.noiseBuf) return;
       const now = this.ctx.currentTime;
 
-      // 低音爆開 Thump
+      const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+      const out = panner || this.master;
+      if (panner) {
+        panner.pan.value = Math.max(-0.85, Math.min(0.85, pan));
+        panner.connect(this.master);
+      }
+
+      // 1. 柔和升空呼嘯（Whoosh）
+      const riseDur = 0.42;
+      const rise = this.ctx.createBufferSource();
+      rise.buffer = this.noiseBuf;
+      const rFilter = this.ctx.createBiquadFilter();
+      rFilter.type = 'bandpass';
+      rFilter.Q.value = 3.2;
+      rFilter.frequency.setValueAtTime(340, now);
+      rFilter.frequency.exponentialRampToValueAtTime(980, now + riseDur);
+      const rg = this.ctx.createGain();
+      rg.gain.setValueAtTime(0.0005, now);
+      rg.gain.linearRampToValueAtTime(volume * 0.14, now + riseDur * 0.72);
+      rg.gain.exponentialRampToValueAtTime(0.0005, now + riseDur);
+      rise.connect(rFilter); rFilter.connect(rg); rg.connect(out);
+      rise.start(now); rise.stop(now + riseDur + 0.04);
+
+      const tBoom = now + riseDur * 0.88;
+
+      // 2. 深沉寬闊高空共鳴（低音「轟隆」感）
       const boom = this.ctx.createOscillator();
       boom.type = 'sine';
-      boom.frequency.setValueAtTime(125 + Math.random() * 25, now);
-      boom.frequency.exponentialRampToValueAtTime(36, now + 0.36);
+      boom.frequency.setValueAtTime(92 + Math.random() * 14, tBoom);
+      boom.frequency.exponentialRampToValueAtTime(28, tBoom + 0.72);
       const bg = this.ctx.createGain();
-      bg.gain.setValueAtTime(volume * 0.85, now);
-      bg.gain.exponentialRampToValueAtTime(0.0008, now + 0.42);
-      boom.connect(bg); bg.connect(this.master);
-      boom.start(now); boom.stop(now + 0.45);
+      bg.gain.setValueAtTime(0.001, tBoom);
+      bg.gain.linearRampToValueAtTime(volume * 0.82, tBoom + 0.035);
+      bg.gain.exponentialRampToValueAtTime(0.0006, tBoom + 0.95);
+      boom.connect(bg); bg.connect(out);
+      boom.start(tBoom); boom.stop(tBoom + 1.0);
 
-      // 中高頻炸裂尾韻
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noiseBuf;
+      // 3. 寬廣低中頻天空迴響尾韻（長尾空氣膨脹聲，徹底濾除高頻鞭炮尖銳噪音）
+      const wash = this.ctx.createBufferSource();
+      wash.buffer = this.noiseBuf;
       const lp = this.ctx.createBiquadFilter();
-      lp.type = 'bandpass';
-      lp.Q.value = 0.65;
-      lp.frequency.setValueAtTime(1800, now);
-      lp.frequency.exponentialRampToValueAtTime(420, now + 1.15);
-      const ng = this.ctx.createGain();
-      ng.gain.setValueAtTime(0.001, now);
-      ng.gain.linearRampToValueAtTime(volume * 0.62, now + 0.02);
-      ng.gain.exponentialRampToValueAtTime(0.0006, now + 1.25);
-      src.connect(lp); lp.connect(ng); ng.connect(this.master);
-      src.start(now); src.stop(now + 1.3);
+      lp.type = 'lowpass';
+      lp.Q.value = 0.7;
+      lp.frequency.setValueAtTime(1150, tBoom);
+      lp.frequency.exponentialRampToValueAtTime(160, tBoom + 2.3);
+      const wg = this.ctx.createGain();
+      wg.gain.setValueAtTime(0.0008, tBoom);
+      wg.gain.linearRampToValueAtTime(volume * 0.56, tBoom + 0.06);
+      wg.gain.exponentialRampToValueAtTime(0.0005, tBoom + 2.45);
+      wash.connect(lp); lp.connect(wg); wg.connect(out);
+      wash.start(tBoom); wash.stop(tBoom + 2.55);
 
-      // 細碎星火噼啪（3 顆延遲小閃音）
-      for (let i = 0; i < 3; i++) {
-        const d = 0.25 + Math.random() * 0.55;
-        const cs = this.ctx.createBufferSource();
-        cs.buffer = this.noiseBuf;
-        const hp = this.ctx.createBiquadFilter();
-        hp.type = 'highpass';
-        hp.frequency.value = 3400 + Math.random() * 1400;
-        const cg = this.ctx.createGain();
-        cg.gain.setValueAtTime(volume * 0.16, now + d);
-        cg.gain.exponentialRampToValueAtTime(0.0004, now + d + 0.09);
-        cs.connect(hp); hp.connect(cg); cg.connect(this.master);
-        cs.start(now + d); cs.stop(now + d + 0.1);
-      }
+      // 4. 極柔遠距微風尾音（營造高空星雨緩落感）
+      const air = this.ctx.createBufferSource();
+      air.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 0.9;
+      bp.frequency.setValueAtTime(620, tBoom + 0.25);
+      bp.frequency.exponentialRampToValueAtTime(240, tBoom + 2.2);
+      const ag = this.ctx.createGain();
+      ag.gain.setValueAtTime(0.0005, tBoom + 0.25);
+      ag.gain.linearRampToValueAtTime(volume * 0.16, tBoom + 0.55);
+      ag.gain.exponentialRampToValueAtTime(0.0004, tBoom + 2.3);
+      air.connect(bp); bp.connect(ag); ag.connect(out);
+      air.start(tBoom + 0.25); air.stop(tBoom + 2.4);
     }
   }
   const sfx = new SoundEngine();
@@ -977,7 +1003,7 @@
     group.add(lines, sparks);
     scene.add(group);
 
-    if (withSound) sfx.playFirework(vol);
+    if (withSound) sfx.playFirework(vol, Math.max(-0.8, Math.min(0.8, x / 5.5)));
 
     activeFireworks.push({
       group, lines, sparks, dirs, speeds, tailSpans, radius,
@@ -1100,33 +1126,41 @@
     return new THREE.Mesh(new THREE.PlaneGeometry(4.35, 0.58), mat);
   }
 
-  // ==================== 5 秒粒子倒數數字採樣（動態凝聚 ↔ 炸散） ====================
+  // ==================== 5 秒粒子倒數數字採樣（以實際墨水邊界框 100% 精準置中） ====================
   function sampleDigitPoints(digitStr, targetCount = 5200) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 512;
     const ctx = c.getContext('2d');
     ctx.clearRect(0, 0, 512, 512);
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '700 370px "SyneBold", sans-serif';
-    ctx.fillText(digitStr, 256, 268);
+    ctx.font = '700 350px "SyneBold", sans-serif';
+    ctx.fillText(digitStr, 256, 256);
     const img = ctx.getImageData(0, 0, 512, 512).data;
     const edge = [], inner = [];
+    let minX = 512, maxX = 0, minY = 512, maxY = 0;
     const on = (x, y) => x >= 0 && x < 512 && y >= 0 && y < 512 && img[(y * 512 + x) * 4 + 3] > 110;
     for (let y = 2; y < 510; y += 2) {
       for (let x = 2; x < 510; x += 2) {
         if (!on(x, y)) continue;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
         if (!on(x - 3, y) || !on(x + 3, y) || !on(x, y - 3) || !on(x, y + 3)) edge.push([x, y]);
         else inner.push([x, y]);
       }
     }
-    const ws = (4.3 / 512);
+    // 使用實際可見像素幾何中心置中（徹底修正 Syne Bold 各數字基線與字寬視覺偏移）
+    const cx = (minX + maxX) * 0.5;
+    const cy = (minY + maxY) * 0.5;
+    const ws = 4.1 / 512;
     const out = new Float32Array(targetCount * 3);
     for (let i = 0; i < targetCount; i++) {
       const useEdge = i < targetCount * 0.52;
       const arr = useEdge ? edge : inner;
       const [px, py] = arr[Math.floor(Math.random() * arr.length)];
-      out[i * 3] = (px - 256 + (Math.random() - 0.5) * 2.0) * ws;
-      out[i * 3 + 1] = -(py - 256 + (Math.random() - 0.5) * 2.0) * ws + 0.14;
-      out[i * 3 + 2] = (Math.random() - 0.5) * (useEdge ? 0.2 : 0.34);
+      out[i * 3] = (px - cx + (Math.random() - 0.5) * 1.8) * ws;
+      out[i * 3 + 1] = -(py - cy + (Math.random() - 0.5) * 1.8) * ws;
+      out[i * 3 + 2] = (Math.random() - 0.5) * (useEdge ? 0.18 : 0.32);
     }
     return out;
   }
@@ -1138,11 +1172,11 @@
   await document.fonts.ready;
   const paths = await fetch('./paths.json').then(r => r.json());
 
-  // 倒數粒子群組（S00）
+  // 倒數粒子群組（與主角 ringsGroup 共用同一個幾何圓心 (0, 0.36, 0)！）
   const CD_COUNT = 5200;
   const digitSamples = ['5', '4', '3', '2', '1'].map(d => sampleDigitPoints(d, CD_COUNT));
   const cdGroup = new THREE.Group();
-  cdGroup.position.set(0, 0.42, 0);
+  cdGroup.position.set(0, 0.36, 0);
   scene.add(cdGroup);
 
   const cdPos = new Float32Array(CD_COUNT * 3);
@@ -1157,7 +1191,7 @@
     const ang = Math.random() * Math.PI * 2, rad = 2.6 + Math.random() * 5.2;
     cdScatter[i * 3] = Math.cos(ang) * rad;
     cdScatter[i * 3 + 1] = Math.sin(ang) * rad;
-    cdScatter[i * 3 + 2] = (Math.random() - 0.5) * 5.5;
+    cdScatter[i * 3 + 2] = (Math.random() - 0.5) * 4.5;
     const p = Math.random(), cc = p < 0.48 ? cG : p < 0.78 ? cB : p < 0.92 ? cA : cI;
     cdCol[i * 3] = cc.r; cdCol[i * 3 + 1] = cc.g; cdCol[i * 3 + 2] = cc.b;
     cdSz[i] = i < CD_COUNT * 0.52 ? 0.08 + Math.random() * 0.11 : 0.055 + Math.random() * 0.085;
@@ -1166,47 +1200,38 @@
   cdGeo.setAttribute('position', new THREE.BufferAttribute(cdPos, 3));
   cdGeo.setAttribute('color', new THREE.BufferAttribute(cdCol, 3));
   cdGeo.setAttribute('aSize', new THREE.BufferAttribute(cdSz, 1));
-  const cdMat = createBokehPoints([0, 0, 0], [1, 1, 1], [0.1], 11.6, 0.98).material;
+  const cdMat = createBokehPoints([0, 0, 0], [1, 1, 1], [0.1], 12.2, 0.98).material;
   const cdPoints = new THREE.Points(cdGeo, cdMat);
+  cdPoints.position.set(0, 0, 0.12);
   cdGroup.add(cdPoints);
 
-  // 倒數進度圓環（每秒掃過 360°）
-  const cdRingR = 2.02;
-  const cdBaseRing = createGlassTorus(cdRingR, 0.042, 0, 0, 0, 0x86acd4, 0.24);
-  cdGroup.add(cdBaseRing);
-  const cdArcGeo = new THREE.TorusGeometry(cdRingR, 0.022, 12, 120, Math.PI * 2);
-  const cdArcMat = new THREE.MeshBasicMaterial({ color: 0xffe6a8, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending });
-  const cdArc = new THREE.Mesh(cdArcGeo, cdArcMat);
-  cdArc.rotation.z = Math.PI * 0.5;
-  cdGroup.add(cdArc);
-  const cdHeadDot = createBokehPoints([0, cdRingR, 0.08], [1, 0.95, 0.82], [0.36], 11.6, 0.98);
-  cdGroup.add(cdHeadDot);
-  const cdStreams = createOrbitalStreams(14, 2.55, 0.78, [0.42, -0.25, 0.18], 1100, 0.52);
-  cdGroup.add(cdStreams);
-
-  // 5 顆秒數指示點
+  // 5 顆秒數指示點（固定在倒數圓環正下方）
   const tickPos = [], tickCol = [], tickSz = [];
-  for (let i = 0; i < 5; i++) { tickPos.push((i - 2) * 0.34, -2.36, 0.2); tickCol.push(0.4, 0.5, 0.65); tickSz.push(0.11); }
-  const cdTicks = createBokehPoints(tickPos, tickCol, tickSz, 11.6, 0.95);
+  for (let i = 0; i < 5; i++) { tickPos.push((i - 2) * 0.34, -2.38, 0.2); tickCol.push(0.4, 0.5, 0.65); tickSz.push(0.11); }
+  const cdTicks = createBokehPoints(tickPos, tickCol, tickSz, 12.2, 0.95);
   cdGroup.add(cdTicks);
 
-  // 主玻璃環與螺旋光絲群組（S01–S04：輕盈薄紗半透明，絕不遮擋 2028 字面）
+  // ========== 單一連續主角圓環系統（從 0.0 秒倒數一路變形展開到無限循環，絕不消失硬切！） ==========
   const ringsGroup = new THREE.Group();
-  ringsGroup.position.set(0, -0.22, -0.45);
-  const glassOuter = createGlassTorus(4.75, 0.11, 1.4, 0.08, -0.05, 0xb6d2f5, 0.15);
-  const glassInner = createGlassTorus(4.0, 0.068, 1.42, -0.11, 0.06, 0xf2d9a8, 0.12);
-  const goldWire = createGoldWireRing(4.36, 0.012, 1.4, 0.06, -0.07);
-  const orbitalStreams = createOrbitalStreams(22, 4.35, 1.15, [1.4, 0.08, -0.06], 2100, 0.36);
-  ringsGroup.add(glassOuter, glassInner, goldWire, orbitalStreams);
+  ringsGroup.position.set(0, 0.36, 0);
+  ringsGroup.scale.setScalar(0.465);
+  const glassOuter = createGlassTorus(4.75, 0.11, 0, 0, 0, 0xb6d2f5, 0.15);
+  const glassInner = createGlassTorus(4.0, 0.068, 0, 0, 0, 0xf2d9a8, 0.12);
+  const goldWire = createGoldWireRing(4.36, 0.014, 0, 0, 0);
+  const orbitalStreams = createOrbitalStreams(24, 4.35, 1.12, [0, 0, 0], 2200, 0.44);
+
+  // 倒數進度弧線直接附著於主圓環 goldWire 軌道上（隨主環一起放大旋轉融入！）
+  const cdArcGeo = new THREE.TorusGeometry(4.36, 0.044, 12, 160, Math.PI * 2);
+  const cdArcMat = new THREE.MeshBasicMaterial({ color: 0xffe6a8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const cdArc = new THREE.Mesh(cdArcGeo, cdArcMat);
+  cdArc.rotation.z = Math.PI * 0.5;
+  const cdHeadDot = createBokehPoints([0, 4.36, 0.12], [1, 0.96, 0.84], [0.55], 12.2, 0.98);
+
+  ringsGroup.add(glassOuter, glassInner, goldWire, orbitalStreams, cdArc, cdHeadDot);
   ringsGroup.traverse((obj) => {
     if (obj.isMesh || obj.isPoints) obj.renderOrder = 3;
   });
   scene.add(ringsGroup);
-
-  // S01–S02 額外螺旋喚醒光流
-  const swirlGroup = new THREE.Group();
-  swirlGroup.add(createOrbitalStreams(22, 2.95, 1.9, [0.72, 0.28, -0.38], 1800, 0.72));
-  scene.add(swirlGroup);
 
   // 立體粒子金猴光雕
   const monkeyGroup = createSculpturalMonkey();
@@ -1250,15 +1275,75 @@
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 
-  // RWD 自適應鏡頭距離
-  function getBaseCamZ() {
+  // ==================== 桌機橫式 / 手機直式 RWD 排版參數 ====================
+  function getLayoutConfig() {
     const aspect = window.innerWidth / window.innerHeight;
-    if (aspect >= 1.55) return 12.6;
-    if (aspect >= 1.15) return 14.2;
-    if (aspect >= 0.85) return 16.8;
-    return Math.min(27.0, 14.8 / aspect);
+    const isPortrait = aspect < 0.92;
+    if (isPortrait) {
+      const camZ = Math.min(24.0, Math.max(17.5, 9.2 / aspect));
+      return {
+        isPortrait: true,
+        camZ,
+        cdCenterY: 0.6,
+        cdScale: 0.52,
+        ringBaseY: -0.18,
+        ringScale: 0.86,
+        monkeyY: 3.15,
+        monkeyScale: 1.08,
+        hnyY: 1.56,
+        hnyScale: 0.96,
+        y2028Y: -0.05,
+        y2028Scale: 0.86,
+        divY: -1.42,
+        subY: -1.96,
+        subScale: 0.96,
+        skyY: -4.15,
+        skyScaleX: 0.68,
+        skyScaleY: 1.18,
+        fwSpreadX: 2.35,
+        fwBaseY: 2.45
+      };
+    }
+    const camZ = aspect >= 1.55 ? 12.6 : aspect >= 1.15 ? 14.2 : 16.4;
+    return {
+      isPortrait: false,
+      camZ,
+      cdCenterY: 0.36,
+      cdScale: 0.465,
+      ringBaseY: -0.22,
+      ringScale: 1.0,
+      monkeyY: 2.45,
+      monkeyScale: 0.95,
+      hnyY: 1.25,
+      hnyScale: 1.0,
+      y2028Y: -0.1,
+      y2028Scale: 0.94,
+      divY: -1.3,
+      subY: -1.72,
+      subScale: 1.0,
+      skyY: -2.62,
+      skyScaleX: 1.0,
+      skyScaleY: 1.0,
+      fwSpreadX: 4.9,
+      fwBaseY: 1.85
+    };
   }
-  let baseCamZ = getBaseCamZ();
+
+  let layout = getLayoutConfig();
+  let baseCamZ = layout.camZ;
+
+  function applyLayoutStatic() {
+    cdGroup.position.set(0, layout.cdCenterY, 0);
+    cdGroup.scale.setScalar(layout.isPortrait ? 1.08 : 1.0);
+    hnyText.position.set(0, layout.hnyY, 0.35);
+    hnyText.scale.setScalar(layout.hnyScale);
+    dividerGroup.position.set(0, layout.divY + 1.3, 0);
+    subText.position.set(0, layout.subY, 0.28);
+    subText.scale.setScalar(layout.subScale);
+    skyline.position.set(0, layout.skyY, 0.85);
+    skyline.scale.set(layout.skyScaleX, layout.skyScaleY, 1);
+  }
+  applyLayoutStatic();
 
   window.addEventListener('resize', () => {
     const w = window.innerWidth, h = window.innerHeight;
@@ -1267,7 +1352,9 @@
     renderer.setSize(w, h);
     composer.setSize(w, h);
     bloomPass.resolution.set(w, h);
-    baseCamZ = getBaseCamZ();
+    layout = getLayoutConfig();
+    baseCamZ = layout.camZ;
+    applyLayoutStatic();
   });
 
   // 滑鼠／觸控微幅 3D 視差
@@ -1297,11 +1384,25 @@
   }
 
   function updateCountdown(t) {
-    const show = t < T_COUNTDOWN + 0.55;
-    cdGroup.visible = show;
-    if (!show) return;
+    const showDigits = t < T_COUNTDOWN + 1.15;
+    cdGroup.visible = showDigits;
 
-    const fadeOut = t > T_COUNTDOWN ? 1 - easeOutCubic((t - T_COUNTDOWN) / 0.55) : 1;
+    // 倒數 5 秒進度光弧直接沿著主角 ringsGroup 的軌道掃描 360°，5s 後柔和溶入主金線
+    const arcFade = t <= T_COUNTDOWN ? 1.0 : 1.0 - easeOutCubic(clamp01((t - T_COUNTDOWN) / 1.4));
+    cdArc.visible = arcFade > 0.01;
+    cdHeadDot.visible = arcFade > 0.01;
+    if (arcFade > 0.01) {
+      const pGlobal = clamp01(t / T_COUNTDOWN);
+      const arcAng = Math.PI * 0.5 - pGlobal * Math.PI * 2;
+      cdHeadDot.position.set(Math.cos(arcAng) * 4.36, Math.sin(arcAng) * 4.36, 0.12);
+      cdArcMat.opacity = 0.88 * arcFade;
+      cdArc.rotation.z = Math.PI * 0.5 - pGlobal * Math.PI * 2;
+      cdHeadDot.material.uniforms.uOpacityMul.value = arcFade;
+    }
+
+    if (!showDigits) return;
+
+    const fadeOut = t > T_COUNTDOWN ? 1 - easeOutCubic((t - T_COUNTDOWN) / 1.15) : 1;
     const secIdx = Math.min(4, Math.floor(t));
     const digit = 5 - secIdx;
     const local = clamp01(t - secIdx);
@@ -1311,14 +1412,16 @@
       sfx.playTick(digit);
     }
 
-    // 粒子凝聚 → 清晰停留 → 爆散轉換下一個數字
+    // 粒子凝聚 → 清晰置中停留 → 爆散轉換下一個數字（最後的「1」直接擴散為星河）
     const curArr = digitSamples[secIdx];
     const prevArr = secIdx > 0 ? digitSamples[secIdx - 1] : null;
     const posAttr = cdGeo.attributes.position;
     const pArr = posAttr.array;
 
-    const converge = easeOutQuart(clamp01(local / 0.34));
-    const burst = t >= T_COUNTDOWN ? easeInCubic((t - T_COUNTDOWN) / 0.55) : Math.max(0, easeInCubic((local - 0.78) / 0.22)) * 0.42;
+    const converge = easeOutQuart(clamp01(local / 0.32));
+    const burst = t >= T_COUNTDOWN
+      ? easeInCubic((t - T_COUNTDOWN) / 1.15)
+      : Math.max(0, easeInCubic((local - 0.78) / 0.22)) * 0.42;
 
     for (let i = 0; i < CD_COUNT; i++) {
       const ix = i * 3;
@@ -1329,27 +1432,17 @@
       let y = lerp(sy, curArr[ix + 1], converge);
       let z = lerp(sz, curArr[ix + 2], converge);
       if (burst > 0) {
-        x = lerp(x, cdScatter[ix] * 1.15, burst);
-        y = lerp(y, cdScatter[ix + 1] * 1.15, burst);
-        z = lerp(z, cdScatter[ix + 2] * 1.2, burst);
+        x = lerp(x, cdScatter[ix] * 1.35, burst);
+        y = lerp(y, cdScatter[ix + 1] * 1.2, burst);
+        z = lerp(z, cdScatter[ix + 2] * 1.3, burst);
       }
       pArr[ix] = x; pArr[ix + 1] = y; pArr[ix + 2] = z;
     }
     posAttr.needsUpdate = true;
-    cdMat.uniforms.uOpacityMul.value = fadeOut * (0.85 + 0.15 * Math.sin(local * Math.PI));
+    cdMat.uniforms.uOpacityMul.value = fadeOut * (0.88 + 0.12 * Math.sin(local * Math.PI));
 
-    // 進度光環掃描（5 秒完整繞行 1 圈）
-    const pGlobal = clamp01(t / T_COUNTDOWN);
-    const arcAng = Math.PI * 0.5 - pGlobal * Math.PI * 2;
-    cdHeadDot.position.set(Math.cos(arcAng) * cdRingR, Math.sin(arcAng) * cdRingR, 0.08);
-    cdArcMat.opacity = 0.85 * fadeOut;
-    cdBaseRing.material.opacity = 0.24 * fadeOut;
-    cdArc.rotation.z = Math.PI * 0.5 - pGlobal * Math.PI * 2;
-    cdArc.scale.setScalar(1 + Math.sin(local * Math.PI) * 0.015);
-    cdStreams.rotation.z += 0.004;
-    setGroupOpacity(cdStreams, 0.58 * fadeOut);
-
-    // 指示星點顏色更新
+    // 指示星點隨倒數結束同步淡出
+    const tickFade = t > T_COUNTDOWN ? 1 - easeOutCubic(clamp01((t - T_COUNTDOWN) / 0.6)) : 1;
     const tc = cdTicks.geometry.attributes.color.array;
     const ts = cdTicks.geometry.attributes.aSize.array;
     for (let i = 0; i < 5; i++) {
@@ -1362,7 +1455,7 @@
     }
     cdTicks.geometry.attributes.color.needsUpdate = true;
     cdTicks.geometry.attributes.aSize.needsUpdate = true;
-    cdTicks.material.uniforms.uOpacityMul.value = fadeOut;
+    cdTicks.material.uniforms.uOpacityMul.value = tickFade;
   }
 
   const phaseEl = document.getElementById('phaseLabel');
@@ -1371,7 +1464,7 @@
     pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 4);
     pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 4);
 
-    // 更新光纖脈衝流動
+    // 更新光纖脈衝流動（全程連續不中斷）
     for (const fm of fiberMats) {
       fm.uniforms.uHead.value = ((fm.uniforms.uBaseHead.value + t * fm.uniforms.uSpeed.value) % 1 + 1) % 1;
     }
@@ -1382,8 +1475,8 @@
     // 音效事件觸發
     if (t >= T_COUNTDOWN && !triggered.s01) {
       triggered.s01 = true;
-      sfx.playSwell(1.9);
-      spawnFirework(0, 0.4, -3.5, 3.8, 0, true, 0.24);
+      sfx.playSwell(2.1);
+      spawnFirework(0, layout.cdCenterY, -3.8, layout.isPortrait ? 3.2 : 3.6, 0, true, 0.22);
     }
     if (t >= T_S01_END && !triggered.s02) {
       triggered.s02 = true;
@@ -1392,121 +1485,151 @@
     if (t >= T_S02_END && !triggered.s03) {
       triggered.s03 = true;
       sfx.playRevealChord();
-      spawnFirework(-4.9, 1.9, -5.0, 3.1, 0, true, 0.26);
-      spawnFirework(5.0, 1.85, -4.9, 3.2, 1, true, 0.24);
+      spawnFirework(-layout.fwSpreadX, layout.fwBaseY, -5.0, layout.isPortrait ? 2.6 : 3.1, 0, true, 0.24);
+      spawnFirework(layout.fwSpreadX, layout.fwBaseY - 0.05, -4.9, layout.isPortrait ? 2.65 : 3.2, 1, true, 0.22);
     }
     if (t >= T_S02_END + 0.7 && !triggered.s03b) {
       triggered.s03b = true;
-      spawnFirework(-3.6, 2.35, -5.8, 2.5, 2, true, 0.16);
-      spawnFirework(3.8, 2.15, -5.6, 2.5, 3, true, 0.16);
+      spawnFirework(-layout.fwSpreadX * 0.72, layout.fwBaseY + 0.65, -5.8, layout.isPortrait ? 2.1 : 2.5, 2, true, 0.16);
+      spawnFirework(layout.fwSpreadX * 0.76, layout.fwBaseY + 0.5, -5.6, layout.isPortrait ? 2.15 : 2.5, 3, true, 0.16);
     }
 
-    // S00–S04 階段動畫
-    let camX = 0, camY = 0.05, camZ = baseCamZ, lookY = 0.06;
+    // ========== 全程唯一連續的主角圓環：永遠可見、連續變形 ==========
+    ringsGroup.visible = true;
+    const baseSpinZ = t * 0.045;
+    let camX = 0, camY = 0.06, camZ = baseCamZ, lookY = 0.06;
+    const rs = layout.ringScale;
 
     if (t < T_COUNTDOWN) {
+      // S00：正對鏡頭的完美倒數圓環（與絕對置中的 5→1 共享圓心 (0, layout.cdCenterY, 0)）
+      const p = t / T_COUNTDOWN;
       phaseEl.textContent = `COUNTDOWN • ${5 - Math.floor(t)}`;
-      swirlGroup.visible = false;
-      ringsGroup.visible = false;
+      ringsGroup.position.set(0, layout.cdCenterY, 0);
+      ringsGroup.scale.setScalar(layout.cdScale + Math.sin(t * Math.PI * 2) * 0.004);
+      ringsGroup.rotation.set(0, 0, 0);
+
+      glassOuter.rotation.set(0, 0, baseSpinZ);
+      glassInner.rotation.set(0, 0, -baseSpinZ * 1.2);
+      goldWire.rotation.set(0, 0, 0);
+      orbitalStreams.rotation.set(0, 0, baseSpinZ * 1.6);
+      setGroupOpacity(ringsGroup, lerp(0.85, 1.0, p));
+
       monkeyGroup.visible = false;
       text2028Mat.uniforms.uOpacity.value = 0;
       hnyMat.uniforms.uOpacity.value = 0;
       dividerGroup.visible = false;
       subText.material.opacity = 0;
-      setGroupOpacity(skyline, lerp(0.55, 0.9, t / T_COUNTDOWN));
-      camZ = baseCamZ - 0.6 + (t / T_COUNTDOWN) * 0.4;
+      setGroupOpacity(skyline, lerp(0.55, 0.9, p));
+      camZ = baseCamZ - 0.55 + p * 0.35;
     } else if (t < T_S01_END) {
+      // S01：同一個倒數圓環直接放大、向後傾倒旋轉成 3D 立體星河舞台！
       const u = easeInOutCubic((t - T_COUNTDOWN) / (T_S01_END - T_COUNTDOWN));
-      phaseEl.textContent = `S01 • 星塵甦醒`;
-      swirlGroup.visible = true;
-      swirlGroup.rotation.set(u * 0.35, u * 0.9, u * 0.12);
-      setGroupOpacity(swirlGroup, Math.sin(clamp01((t - T_COUNTDOWN) / 2.0) * Math.PI) * 0.95);
-      ringsGroup.visible = true;
-      ringsGroup.rotation.set(lerp(0.6, 0.12, u), lerp(-0.5, 0.22, u), 0);
-      setGroupOpacity(ringsGroup, u * 0.72);
+      phaseEl.textContent = `S01 • 星環展開`;
+      ringsGroup.position.set(0, lerp(layout.cdCenterY, -0.02, u), lerp(0, -0.25, u));
+      ringsGroup.scale.setScalar(lerp(layout.cdScale, 0.88 * rs, u));
+      ringsGroup.rotation.set(lerp(0, 0.62, u), lerp(0, 0.3, u), lerp(0, -0.05, u));
+
+      glassOuter.rotation.set(0, lerp(0, 0.08, u), baseSpinZ);
+      glassInner.rotation.set(lerp(0, 0.12, u), lerp(0, -0.14, u), -baseSpinZ * 1.2);
+      goldWire.rotation.set(0, lerp(0, 0.06, u), baseSpinZ * 0.6);
+      orbitalStreams.rotation.set(0, 0, baseSpinZ * 1.4);
+      setGroupOpacity(ringsGroup, 1.0);
+
       monkeyGroup.visible = false;
       text2028Mat.uniforms.uOpacity.value = 0;
       hnyMat.uniforms.uOpacity.value = 0;
       dividerGroup.visible = false;
       subText.material.opacity = 0;
       setGroupOpacity(skyline, 0.95);
-      camZ = lerp(baseCamZ + 1.2, baseCamZ - 1.2, u);
+      camX = Math.sin(u * Math.PI * 0.5) * (layout.isPortrait ? 0.35 : 0.7);
+      camY = Math.sin(u * Math.PI * 0.5) * 0.22;
+      camZ = lerp(baseCamZ - 0.2, baseCamZ - 1.1, u);
     } else if (t < T_S02_END) {
+      // S02：同一組星環繼續流轉收斂傾角，核心由剛才擴散的星塵匯聚成立體金猴！
       const u = easeInOutCubic((t - T_S01_END) / (T_S02_END - T_S01_END));
       phaseEl.textContent = `S02 • 金猴現蹤`;
-      swirlGroup.visible = true;
-      swirlGroup.rotation.y += dt * 0.45;
-      setGroupOpacity(swirlGroup, (1 - u) * 0.7);
-      ringsGroup.visible = true;
-      ringsGroup.rotation.set(lerp(0.35, 0.02, u), lerp(0.55, 0, u), 0);
-      ringsGroup.position.set(0, lerp(0.05, -0.22, u), -0.45);
-      setGroupOpacity(ringsGroup, lerp(0.72, 1.0, u));
+      ringsGroup.position.set(0, lerp(-0.02, layout.ringBaseY * 0.65, u), lerp(-0.25, -0.38, u));
+      ringsGroup.scale.setScalar(lerp(0.88 * rs, 0.96 * rs, u));
+      ringsGroup.rotation.set(lerp(0.62, 1.08, u), lerp(0.3, 0.12, u), lerp(-0.05, -0.06, u));
+
+      glassOuter.rotation.set(0, 0.08, baseSpinZ);
+      glassInner.rotation.set(0.12, -0.14, -baseSpinZ * 1.1);
+      goldWire.rotation.set(0, 0.06, baseSpinZ * 0.7);
+      orbitalStreams.rotation.set(0, 0, baseSpinZ * 1.1);
+      setGroupOpacity(ringsGroup, 1.0);
+
       monkeyGroup.visible = true;
-      const mScale = lerp(0.85, 1.26, Math.sin(u * Math.PI * 0.75));
-      monkeyGroup.scale.setScalar(mScale);
-      monkeyGroup.position.set(-0.08, lerp(-0.08, 0.12, u), 0.1);
-      monkeyGroup.rotation.set(0.04, lerp(-0.35, -0.1, u), 0.02);
+      monkeyGroup.scale.setScalar(lerp(0.76, 1.24, easeOutCubic(clamp01(u / 0.75))) * (layout.isPortrait ? 1.04 : 1.0));
+      monkeyGroup.position.set(-0.08, lerp(-0.06, 0.2, u), 0.1);
+      monkeyGroup.rotation.set(0.04, lerp(-0.32, -0.1, u), 0.02);
       setGroupOpacity(monkeyGroup, easeOutCubic(clamp01(u / 0.35)));
+
       text2028Mat.uniforms.uOpacity.value = 0;
       hnyMat.uniforms.uOpacity.value = 0;
       dividerGroup.visible = false;
       subText.material.opacity = 0;
-      camX = Math.sin(u * Math.PI) * 1.4;
-      camY = Math.sin(u * Math.PI) * 0.38;
-      camZ = lerp(baseCamZ - 1.6, baseCamZ - 0.5, u);
+      camX = lerp(layout.isPortrait ? 0.35 : 0.7, -0.18, u);
+      camY = lerp(0.22, 0.08, u);
+      camZ = lerp(baseCamZ - 1.1, baseCamZ - 0.55, u);
     } else if (t < T_S03_END) {
+      // S03：同一組星環平滑放平環抱腰際，金猴躍升頂端，平面 2028 綻放！
       const u = easeOutCubic((t - T_S02_END) / (T_S03_END - T_S02_END));
       phaseEl.textContent = `S03 • 2028`;
-      swirlGroup.visible = false;
-      ringsGroup.visible = true;
-      ringsGroup.position.set(0, -0.22, -0.45);
-      ringsGroup.rotation.set(0.0, t * 0.05, 0);
+      ringsGroup.position.set(0, lerp(layout.ringBaseY * 0.65, layout.ringBaseY, u), lerp(-0.38, -0.45, u));
+      ringsGroup.scale.setScalar(lerp(0.96 * rs, rs, u));
+      ringsGroup.rotation.set(lerp(1.08, 1.4, u), lerp(0.12, 0.06, u), -0.06);
+
+      glassOuter.rotation.set(0, 0.08, baseSpinZ);
+      glassInner.rotation.set(0.12, -0.14, -baseSpinZ * 1.05);
+      goldWire.rotation.set(0, 0.06, baseSpinZ * 0.7);
+      orbitalStreams.rotation.set(0, 0, baseSpinZ * 0.9);
       setGroupOpacity(ringsGroup, 1.0);
 
       monkeyGroup.visible = true;
-      monkeyGroup.scale.setScalar(lerp(1.22, 0.95, u));
-      monkeyGroup.position.set(-0.08, lerp(0.12, 2.45, u), lerp(0.1, -0.05, u));
+      monkeyGroup.scale.setScalar(lerp(1.24, layout.monkeyScale, u));
+      monkeyGroup.position.set(-0.08, lerp(0.2, layout.monkeyY, u), lerp(0.1, -0.05, u));
       monkeyGroup.rotation.set(0.03, -0.12, 0.01);
       setGroupOpacity(monkeyGroup, 0.98);
 
       text2028Mat.uniforms.uOpacity.value = easeOutCubic(clamp01((t - T_S02_END) / 0.65));
       text2028Mat.uniforms.uSweep.value = lerp(-0.3, 1.3, clamp01((t - T_S02_END) / 1.9));
-      text2028.scale.setScalar(lerp(0.88, 0.94, u));
+      text2028.position.set(0, layout.y2028Y, 0.26);
+      text2028.scale.setScalar(lerp(layout.y2028Scale * 0.93, layout.y2028Scale, u));
       hnyMat.uniforms.uOpacity.value = easeOutCubic(clamp01((t - T_S02_END - 0.85) / 0.85));
       hnyMat.uniforms.uSweep.value = lerp(-0.2, 1.25, clamp01((t - T_S02_END - 0.85) / 1.5));
       dividerGroup.visible = false;
       subText.material.opacity = 0;
 
-      // 輕柔衝擊微震動
-      const shake = Math.max(0, 1 - (t - T_S02_END) / 0.45) * 0.14;
-      camX = Math.sin(t * 48) * shake;
-      camY = Math.cos(t * 40) * shake + 0.08;
-      camZ = lerp(baseCamZ - 0.8, baseCamZ, u);
+      const shake = Math.max(0, 1 - (t - T_S02_END) / 0.45) * 0.12;
+      camX = lerp(-0.18, 0, u) + Math.sin(t * 48) * shake;
+      camY = 0.08 + Math.cos(t * 40) * shake;
+      camZ = lerp(baseCamZ - 0.55, baseCamZ, u);
     } else {
-      // S04 無縫循環定格 (Hero Loop)
+      // S04：同一組星環一鏡到底進入呼吸式無縫循環！
       const lt = t - T_S03_END;
       const reveal = easeOutCubic(clamp01(lt / 1.0));
       phaseEl.textContent = `2028 • www.shower.tw`;
-      swirlGroup.visible = false;
-      ringsGroup.visible = true;
-      ringsGroup.position.set(0, -0.22 + Math.sin(lt * 0.5) * 0.05, -0.45);
-      glassOuter.rotation.z = -0.05 + Math.sin(lt * 0.32) * 0.06;
-      glassInner.rotation.z = 0.06 - Math.cos(lt * 0.28) * 0.07;
-      goldWire.rotation.z = -0.07 + lt * 0.04;
-      orbitalStreams.rotation.z = lt * 0.035;
+      ringsGroup.position.set(0, layout.ringBaseY + Math.sin(lt * 0.5) * 0.045, -0.45);
+      ringsGroup.scale.setScalar(rs);
+      ringsGroup.rotation.set(1.4 + Math.sin(lt * 0.25) * 0.025, 0.06 + Math.cos(lt * 0.22) * 0.03, -0.06);
+
+      glassOuter.rotation.set(0, 0.08, baseSpinZ);
+      glassInner.rotation.set(0.12, -0.14, -baseSpinZ * 1.05);
+      goldWire.rotation.set(0, 0.06, baseSpinZ * 0.7);
+      orbitalStreams.rotation.set(0, 0, baseSpinZ * 0.9);
       setGroupOpacity(ringsGroup, 1.0);
 
       monkeyGroup.visible = true;
-      monkeyGroup.scale.setScalar(0.95 + Math.sin(lt * 1.1) * 0.025);
-      monkeyGroup.position.set(-0.08 + Math.sin(lt * 0.45) * 0.06, 2.45 + Math.sin(lt * 0.9) * 0.07, -0.05);
+      monkeyGroup.scale.setScalar(layout.monkeyScale + Math.sin(lt * 1.1) * 0.025);
+      monkeyGroup.position.set(-0.08 + Math.sin(lt * 0.45) * 0.06, layout.monkeyY + Math.sin(lt * 0.9) * 0.07, -0.05);
       monkeyGroup.rotation.set(0.03, -0.12 + Math.sin(lt * 0.55) * 0.06, Math.sin(lt * 0.4) * 0.02);
       setGroupOpacity(monkeyGroup, 0.94 + Math.sin(lt * 1.6) * 0.06);
 
-      // 平面 2028 與 HAPPY NEW YEAR 定時流光掃描
       const sweepCycle = (lt % 4.6) / 2.2;
       text2028Mat.uniforms.uOpacity.value = 1.0;
       text2028Mat.uniforms.uSweep.value = sweepCycle <= 1 ? lerp(-0.35, 1.35, sweepCycle) : -0.5;
-      text2028.scale.setScalar(0.94);
+      text2028.position.set(0, layout.y2028Y, 0.26);
+      text2028.scale.setScalar(layout.y2028Scale);
 
       hnyMat.uniforms.uOpacity.value = 1.0;
       hnyMat.uniforms.uSweep.value = sweepCycle <= 1 ? lerp(-0.35, 1.35, sweepCycle) : 0.45;
@@ -1518,15 +1641,16 @@
 
       setGroupOpacity(skyline, 0.96);
 
-      // 循環慶典煙火（每隔約 2.4 秒於兩側高空優雅綻放）
       loopFwTimer -= dt;
       if (loopFwTimer <= 0) {
         const side = Math.random() > 0.5 ? 1 : -1;
-        spawnFirework(side * (3.8 + Math.random() * 1.8), 1.4 + Math.random() * 1.2, -5.0 - Math.random() * 1.2, 2.4 + Math.random() * 0.8, null, true, 0.14);
-        loopFwTimer = 2.0 + Math.random() * 1.5;
+        const fx = layout.isPortrait ? side * (1.5 + Math.random() * 1.35) : side * (3.8 + Math.random() * 1.8);
+        const fy = layout.isPortrait ? (2.5 + Math.random() * 1.8) : (1.4 + Math.random() * 1.2);
+        spawnFirework(fx, fy, -5.0 - Math.random() * 1.2, layout.isPortrait ? 2.1 + Math.random() * 0.6 : 2.4 + Math.random() * 0.8, null, true, 0.14);
+        loopFwTimer = 2.2 + Math.random() * 1.6;
       }
 
-      camX = Math.sin(lt * 0.28) * 0.28;
+      camX = Math.sin(lt * 0.28) * (layout.isPortrait ? 0.18 : 0.28);
       camY = 0.08 + Math.cos(lt * 0.24) * 0.12;
       camZ = baseCamZ + Math.sin(lt * 0.2) * 0.22;
     }
