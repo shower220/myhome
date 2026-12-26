@@ -279,11 +279,11 @@
       <h1 class="entry-title" aria-label="2027"><span class="gold-num">202</span><span class="year-reel" aria-hidden="true"><span class="reel-track" id="yearReel"><span class="gold-num">7</span><span class="gold-num">6</span></span></span></h1>
       <p class="entry-desc">同意開啟音效與感應動態<br />即可開始播放完整 3D 倒數動畫</p>
       <button id="btnStart" type="button">同意並開始播放</button>
-      <div class="entry-note">一次啟用聲音與手機陀螺儀微幅視差・www.shower.tw</div>
+      <div class="entry-note">一次啟用聲音與手機陀螺儀微幅視差・shower220</div>
     </div>
   </div>
 
-  <div id="phaseLabel">2027 • v1.7.0</div>
+  <div id="phaseLabel">2027 • v1.7.1</div>
 
   <div id="hud">
     <button id="btnReplay" class="hud-btn" type="button" aria-label="Reload" title="Reload">
@@ -301,8 +301,8 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.7.0';
-  console.log(`[2027 Happy New Year] ${APP_VERSION} — www.shower.tw`);
+  const APP_VERSION = 'v1.7.1';
+  console.log(`[2027 Happy New Year] ${APP_VERSION} — shower220`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
   const T_COUNTDOWN = 5.0;  // 0.0 -> 5.0 (5, 4, 3, 2, 1)
@@ -1728,7 +1728,7 @@
   dividerGroup.add(divMesh, divStar);
   scene.add(dividerGroup);
 
-  const subText = createSubtitleMesh('www.shower.tw');
+  const subText = createSubtitleMesh('shower220');
   subText.position.set(0, -1.72, 0.28);
   scene.add(subText);
 
@@ -2140,7 +2140,7 @@
       // S04：同一組星環一鏡到底進入呼吸式無縫循環！
       const lt = t - T_S03_END;
       const reveal = easeOutCubic(clamp01(lt / 1.0));
-      phaseEl.textContent = `2027 • www.shower.tw`;
+      phaseEl.textContent = `2027 • shower220`;
       ringsGroup.position.set(0, layout.ringBaseY + Math.sin(lt * 0.5) * 0.045, -0.45);
       ringsGroup.scale.setScalar(rs);
       ringsGroup.rotation.set(1.4 + Math.sin(lt * 0.25) * 0.025, 0.06 + Math.cos(lt * 0.22) * 0.03, -0.06);
