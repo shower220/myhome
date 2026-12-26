@@ -251,7 +251,7 @@
     </div>
   </div>
 
-  <div id="phaseLabel">2027 • v1.6.0</div>
+  <div id="phaseLabel">2027 • v1.6.1</div>
 
   <div id="hud">
     <button id="btnReplay" class="hud-btn" type="button" aria-label="Reload" title="Reload">
@@ -269,7 +269,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.6.0';
+  const APP_VERSION = 'v1.6.1';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -380,7 +380,7 @@
       this.musicBus.gain.value = 0.0001;
       this.musicBus.connect(this.master);
       const mRev = this.ctx.createGain();
-      mRev.gain.value = 0.26;
+      mRev.gain.value = 0.3;
       this.musicBus.connect(mRev);
       mRev.connect(this.reverb);
       this.musicRunning = false;
@@ -644,7 +644,7 @@
       const now = this.ctx.currentTime;
       this.musicBus.gain.cancelScheduledValues(now);
       this.musicBus.gain.setValueAtTime(0.0001, now);
-      this.musicBus.gain.linearRampToValueAtTime(0.46, now + 3.2); // 柔美 3.2 秒淡入
+      this.musicBus.gain.linearRampToValueAtTime(0.95, now + 3.0); // 柔美 3 秒淡入並提升音樂音量
 
       // MIDI 音高轉頻率
       const m2f = (n) => 440 * Math.pow(2, (n - 69) / 12);
