@@ -6,7 +6,7 @@
   <title>2028 Happy New Year｜www.shower.tw</title>
   <meta name="description" content="2028 戊申金猴年 3D 新年倒數動畫｜www.shower.tw" />
   <meta property="og:title" content="2028 Happy New Year｜www.shower.tw" />
-  <meta property="og:description" content="5 秒粒子倒數 × 台灣地標光絲天際線 × 2028 金猴獻瑞" />
+  <meta property="og:description" content="5 秒粒子倒數 × 台灣地標光絲天際線 × 祥羊獻瑞" />
   <meta name="theme-color" content="#040711" />
   <style>
     @font-face {
@@ -227,21 +227,11 @@
     <span>點擊開啟音效・重啟 2028 倒數</span>
   </button>
 
-  <div id="phaseLabel">2028 • v1.2.0</div>
+  <div id="phaseLabel">2028 • v1.3.0</div>
 
-  <nav id="hud" aria-label="動畫控制列">
-    <button id="btnAudio" class="hud-btn" type="button" title="切換音效">
-      <span id="audioIcon">🔇</span><span class="lbl" id="audioText">音效</span>
-    </button>
-    <div class="hud-sep"></div>
-    <button id="btnPause" class="hud-btn" type="button" title="暫停 / 繼續">
-      <span id="pauseIcon">⏸</span><span class="lbl" id="pauseText">暫停</span>
-    </button>
-    <button id="btnReplay" class="hud-btn" type="button" title="從 5 秒倒數重播">
-      <span>↺</span><span class="lbl">重播</span>
-    </button>
-    <button id="btnSave" class="hud-btn" type="button" title="下載目前畫面 PNG">
-      <span>↓</span><span class="lbl">下載賀卡</span>
+  <nav id="hud" aria-label="重新播放">
+    <button id="btnReplay" class="hud-btn" type="button" title="Reload">
+      <span>↺</span><span>Reload</span>
     </button>
   </nav>
 
@@ -252,14 +242,14 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.2.0';
+  const APP_VERSION = 'v1.3.0';
   console.log(`[2028 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
-  // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 金猴匯聚 → 2028 揭幕 → S04 無縫循環
+  // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
   const T_COUNTDOWN = 5.0;  // 0.0 -> 5.0 (5, 4, 3, 2, 1)
   const T_S01_END   = 7.3;  // 5.0 -> 7.3 倒數環平滑傾倒放大，星塵擴散
-  const T_S02_END   = 9.5;  // 7.3 -> 9.5 同環中央凝聚立體金猴光雕
-  const T_S03_END   = 11.7; // 9.5 -> 11.7 金猴躍升，平面 2028 綻放與煙火
+  const T_S02_END   = 9.5;  // 7.3 -> 9.5 同環中央分層凝聚立體粒子羊頭與雙角
+  const T_S03_END   = 11.7; // 9.5 -> 11.7 羊頭躍升，平面 2028 綻放與煙火
   const T_MAIN_END  = 13.5; // 11.7 -> 13.5 -> ∞ 進入 S04 無縫循環定格
 
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -800,92 +790,140 @@
   })();
   scene.add(globalDust);
 
-  // ==================== 立體粒子光雕金猴（支援四散 → 螺旋分層匯聚成型） ====================
-  function createSculpturalMonkey() {
+  // ==================== 立體粒子光雕羊頭＋雙盤羊角（支援四散 → 螺旋分層匯聚成型） ====================
+  function createSculpturalRam() {
     const g = new THREE.Group();
     const pos = [], scatterPos = [], delays = [], swirlSeeds = [], col = [], sz = [];
     const fiberItems = [];
-    const cGold = new THREE.Color(0xffc354), cBright = new THREE.Color(0xffefc2), cAmber = new THREE.Color(0xe07b36);
+    const cGold = new THREE.Color(0xffc760), cBright = new THREE.Color(0xfff4d6), cAmber = new THREE.Color(0xe0823c);
 
-    const pushMonkeyPt = (tx, ty, tz, c, pointSize, baseDelay) => {
+    const pushRamPt = (tx, ty, tz, c, pointSize, baseDelay) => {
       pos.push(tx, ty, tz);
-      // 由四面八方的 3D 星空螺旋區域出發（帶前後景深散落）
-      const ang = Math.atan2(ty, tx) + (rand() - 0.5) * 2.2;
+      const ang = Math.atan2(ty, tx) + (rand() - 0.5) * 2.1;
       const rad = 3.2 + rand() * 5.2;
       scatterPos.push(
         tx + Math.cos(ang) * rad,
         ty + Math.sin(ang) * (rad * 0.72) + (rand() - 0.5) * 1.8,
         tz + (rand() - 0.5) * 5.8
       );
-      // 同部位內部也帶細微先後差，讓凝聚更有絲綢層次感
-      delays.push(Math.min(0.62, Math.max(0.0, baseDelay + (rand() - 0.35) * 0.12)));
+      delays.push(Math.min(0.62, Math.max(0.0, baseDelay + (rand() - 0.35) * 0.1)));
       swirlSeeds.push((rand() * 2 - 1) * 1.45);
       col.push(c.r, c.g, c.b);
       sz.push(pointSize);
     };
 
-    const addCurveCloud = (pts, density, thickness, fiberCount = 3, fiberR = 0.0085, delayStart = 0.12, delayEnd = 0.32) => {
+    const addCurveCloud = (pts, density, thickness, fiberCount = 2, fiberR = 0.0085, delayStart = 0.12, delayEnd = 0.34, ribbed = false) => {
       const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
       for (let i = 0; i < density; i++) {
-        const u = rand(), pt = curve.getPoint(u), r = thickness * (0.18 + rand() * 0.88), ang = rand() * Math.PI * 2;
-        const p = rand(), c = p < 0.52 ? cGold : p < 0.78 ? cBright : cAmber;
-        pushMonkeyPt(
+        const u = rand(), pt = curve.getPoint(u);
+        // 羊角越往尖端越纖細收尖，並加上精緻螺旋角節紋理密度起伏！
+        const taper = ribbed ? (1.18 - u * 0.78) * (0.86 + 0.18 * Math.abs(Math.sin(u * Math.PI * 11))) : (1.0 - Math.abs(u - 0.5) * 0.2);
+        const r = thickness * taper * (0.2 + rand() * 0.85), ang = rand() * Math.PI * 2;
+        const p = rand(), c = ribbed
+          ? (p < 0.45 ? cBright : p < 0.82 ? cGold : cAmber)
+          : (p < 0.5 ? cGold : p < 0.78 ? cBright : cAmber);
+        pushRamPt(
           pt.x + Math.cos(ang) * r,
           pt.y + Math.sin(ang) * r,
-          pt.z + (rand() - 0.5) * thickness * 1.7,
+          pt.z + (rand() - 0.5) * thickness * taper * 1.5,
           c,
-          rand() * 0.092 + 0.026,
+          (rand() * 0.088 + 0.024) * (ribbed ? 1.08 - u * 0.32 : 1.0),
           lerp(delayStart, delayEnd, u)
         );
       }
       for (let f = 0; f < fiberCount; f++) {
         const fPts = [];
-        for (let s = 0; s <= 28; s++) {
-          const u = s / 28, pt = curve.getPoint(u), off = (f - (fiberCount - 1) / 2) * thickness * 0.34;
+        for (let s = 0; s <= 32; s++) {
+          const u = s / 32, pt = curve.getPoint(u);
+          const taper = ribbed ? (1.0 - u * 0.65) : 1.0;
+          const off = (f - (fiberCount - 1) / 2) * thickness * 0.36 * taper;
           fPts.push(new THREE.Vector3(
-            pt.x + Math.sin(u * Math.PI * 3 + f) * off * 0.75,
-            pt.y + Math.cos(u * Math.PI * 2 + f) * off * 0.65,
-            pt.z + Math.sin(u * Math.PI * 2 + f * 1.4) * thickness * 0.65
+            pt.x + Math.sin(u * Math.PI * 3 + f) * off * 0.55,
+            pt.y + Math.cos(u * Math.PI * 2 + f) * off * 0.5,
+            pt.z + Math.sin(u * Math.PI * 2 + f * 1.2) * thickness * 0.45 * taper
           ));
         }
-        const fg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fPts), 56, fiberR * (0.75 + rand() * 0.45), 6, false);
-        const fm = createFiberMaterial(0xe09630, 0xffd778, 0.86, 0.4 + f * 0.14, 0.42, 0.18);
-        const mesh = new THREE.Mesh(fg, fm);
-        g.add(mesh);
-        fiberItems.push({ mat: fm, delayStart: delayStart + 0.1, delayEnd: delayEnd + 0.14 });
+        const fg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fPts), 64, fiberR * (0.75 + rand() * 0.4), 6, false);
+        const fm = createFiberMaterial(0xe09630, 0xffe096, 0.86, 0.35 + f * 0.16, 0.44, 0.17);
+        g.add(new THREE.Mesh(fg, fm));
+        fiberItems.push({ mat: fm, delayStart: delayStart + 0.08, delayEnd: delayEnd + 0.14 });
       }
     };
 
-    // 第 1 波（最早凝聚）：靈動頭部 + 圓耳 + 額頂輪廓
-    const hc = new THREE.Vector3(-0.66, 0.44, 0.08);
-    for (let i = 0; i < 620; i++) {
-      const th = rand() * Math.PI * 2, ph = Math.acos(2 * rand() - 1), r = 0.18 * (0.45 + rand() * 0.55);
-      const snout = (Math.cos(th) < -0.45 && Math.sin(ph) > 0.28) ? -0.095 : 0;
-      const c = rand() < 0.46 ? cBright : rand() < 0.85 ? cGold : cAmber;
-      pushMonkeyPt(hc.x + r * Math.sin(ph) * Math.cos(th) + snout, hc.y + r * Math.cos(ph) * 0.94, hc.z + r * Math.sin(ph) * Math.sin(th) * 0.88, c, rand() * 0.085 + 0.022, 0.04);
+    // 左右對稱輔助函式
+    const mirrorPts = (pts) => pts.map(([x, y, z]) => [-x, y, z]);
+
+    // ========== 第 1 波（delay 0.02–0.20）：羊頭臉型輪廓、眉骨與吻部 ==========
+    const cheekL = [[-0.08, 0.36, 0.08], [-0.28, 0.24, 0.12], [-0.34, 0.0, 0.14], [-0.22, -0.32, 0.16], [-0.11, -0.58, 0.2], [0.0, -0.66, 0.22]];
+    addCurveCloud(cheekL, 420, 0.055, 2, 0.0082, 0.03, 0.2);
+    addCurveCloud(mirrorPts(cheekL), 420, 0.055, 2, 0.0082, 0.03, 0.2);
+
+    // 額頂弧線與鼻樑高光稜線（鮮明的立體雕塑感）
+    addCurveCloud([[-0.24, 0.36, 0.12], [0.0, 0.44, 0.16], [0.24, 0.36, 0.12]], 220, 0.05, 2, 0.0078, 0.02, 0.14);
+    addCurveCloud([[0.0, 0.42, 0.2], [0.0, 0.12, 0.26], [0.0, -0.22, 0.3], [0.0, -0.48, 0.28]], 260, 0.042, 1, 0.0068, 0.05, 0.2);
+
+    // 細緻鼻孔與微笑吻部（立體羊嘴特徵）
+    const muzzleL = [[0.0, -0.48, 0.28], [-0.09, -0.53, 0.25], [-0.06, -0.6, 0.23]];
+    addCurveCloud(muzzleL, 90, 0.024, 1, 0.0055, 0.12, 0.22);
+    addCurveCloud(mirrorPts(muzzleL), 90, 0.024, 1, 0.0055, 0.12, 0.22);
+
+    // 沉穩銳利的羊眼眉骨線
+    const eyeL = [[-0.14, 0.08, 0.22], [-0.24, 0.06, 0.19], [-0.31, 0.02, 0.14]];
+    addCurveCloud(eyeL, 120, 0.028, 1, 0.0065, 0.08, 0.18);
+    addCurveCloud(mirrorPts(eyeL), 120, 0.028, 1, 0.0065, 0.08, 0.18);
+
+    // 額心微光星芒（精品徽章焦點）
+    for (let i = 0; i < 110; i++) {
+      const r = rand() * 0.11, th = rand() * Math.PI * 2, ph = Math.acos(2 * rand() - 1);
+      pushRamPt(r * Math.sin(ph) * Math.cos(th), 0.2 + r * Math.cos(ph), 0.24 + r * Math.sin(ph) * Math.sin(th), cBright, rand() * 0.1 + 0.022, 0.06);
     }
-    for (let i = 0; i < 180; i++) {
-      const a = rand() * Math.PI * 2, r = rand() * 0.088;
-      pushMonkeyPt(-0.48 + Math.cos(a) * r, 0.56 + Math.sin(a) * r, 0.05 + (rand() - 0.5) * 0.09, cGold, rand() * 0.08 + 0.02, 0.06);
-    }
-    addCurveCloud([[-0.86, 0.36, 0.12], [-0.82, 0.54, 0.14], [-0.62, 0.64, 0.08], [-0.46, 0.52, 0.04], [-0.52, 0.31, 0.06]], 160, 0.035, 3, 0.0072, 0.02, 0.14);
 
-    // 第 2 波：頸肩 → 弓背軀幹 → 手臂與後腿依序接續成形
-    addCurveCloud([[-0.56, 0.33, 0.06], [-0.36, 0.16, 0.02], [-0.08, 0.0, -0.04], [0.24, -0.07, -0.02], [0.48, -0.02, 0.04]], 820, 0.15, 5, 0.0095, 0.12, 0.34);
-    addCurveCloud([[-0.44, 0.18, 0.08], [-0.72, 0.02, 0.14], [-1.0, 0.08, 0.18], [-1.2, 0.28, 0.16]], 420, 0.065, 3, 0.0072, 0.16, 0.34);
-    addCurveCloud([[-0.36, 0.12, -0.06], [-0.54, -0.14, -0.1], [-0.72, -0.3, -0.08]], 280, 0.06, 2, 0.0065, 0.2, 0.36);
-    addCurveCloud([[0.34, -0.07, 0.04], [0.16, -0.3, 0.1], [-0.08, -0.38, 0.06], [-0.24, -0.46, 0.02]], 440, 0.08, 3, 0.0072, 0.24, 0.42);
+    // ========== 第 2 波（delay 0.16–0.36）：兩側微垂靈巧羊耳＋內部柔光面頰填充 ==========
+    const earL = [[-0.31, 0.12, 0.04], [-0.48, 0.02, 0.0], [-0.6, -0.1, -0.04], [-0.46, -0.1, 0.02], [-0.31, -0.02, 0.08]];
+    addCurveCloud(earL, 250, 0.04, 2, 0.0064, 0.16, 0.34);
+    addCurveCloud(mirrorPts(earL), 250, 0.04, 2, 0.0064, 0.16, 0.34);
 
-    // 第 3 波（壓軸收尾）：修長 S 型大捲尾由尾根盤旋至尾尖，如金墨一筆收尾！
-    addCurveCloud([[0.46, 0.0, 0.02], [0.88, 0.18, -0.16], [1.3, 0.56, -0.06], [1.56, 0.28, 0.18], [1.42, -0.26, 0.24], [1.06, -0.38, 0.06], [0.92, -0.1, -0.1], [1.1, 0.1, -0.14]], 1180, 0.068, 6, 0.0082, 0.28, 0.56);
-
-    // 指尖觸碰的星芒光球（在手臂到位時璀璨點亮）
-    for (let i = 0; i < 150; i++) {
-      const r = rand() * 0.14, th = rand() * Math.PI * 2, ph = Math.acos(2 * rand() - 1);
-      pushMonkeyPt(-1.24 + r * Math.sin(ph) * Math.cos(th), 0.31 + r * Math.cos(ph), 0.16 + r * Math.sin(ph) * Math.sin(th), cBright, rand() * 0.125 + 0.028, 0.34);
+    // 內部極細緻面部體積星粉填充（保留通透感不顯厚重）
+    for (let i = 0; i < 420; i++) {
+      const y = lerp(-0.56, 0.36, rand());
+      const halfW = y > 0 ? lerp(0.3, 0.22, y / 0.36) : lerp(0.3, 0.1, -y / 0.56);
+      const x = (rand() * 2 - 1) * halfW * 0.88;
+      const z = 0.2 + (1 - Math.abs(x) / Math.max(0.05, halfW)) * 0.11 + (rand() - 0.5) * 0.06;
+      const cc = rand() < 0.6 ? cGold : rand() < 0.85 ? cAmber : cBright;
+      pushRamPt(x, y, z, cc, rand() * 0.052 + 0.016, lerp(0.14, 0.32, (0.36 - y) / 0.92));
     }
 
-    // 自訂金猴四散螺旋匯聚 ShaderMaterial（零 CPU 每幀計算，絲滑 60fps！）
+    // ========== 第 3 波（壓軸主角 delay 0.24–0.56）：氣勢磅礡的左右對稱「雙盤羊角」！ ==========
+    const hornL = [
+      [-0.14, 0.4, 0.1],
+      [-0.38, 0.68, -0.02],
+      [-0.82, 0.82, -0.14],
+      [-1.18, 0.56, -0.18],
+      [-1.28, 0.14, -0.08],
+      [-1.12, -0.26, 0.08],
+      [-0.82, -0.38, 0.2],
+      [-0.66, -0.14, 0.24],
+      [-0.78, 0.08, 0.2],
+      [-0.92, 0.02, 0.15]
+    ];
+    addCurveCloud(hornL, 1250, 0.115, 4, 0.0092, 0.24, 0.56, true);
+    addCurveCloud(mirrorPts(hornL), 1250, 0.115, 4, 0.0092, 0.24, 0.56, true);
+
+    // 雙角下方對稱角節環狀微光點綴（讓「羊角盤旋感」一眼驚豔！）
+    for (const sign of [-1, 1]) {
+      const curve = new THREE.CatmullRomCurve3(hornL.map(([x, y, z]) => new THREE.Vector3(x * sign, y, z)));
+      for (let k = 1; k <= 7; k++) {
+        const u = k * 0.11;
+        const pt = curve.getPoint(u);
+        for (let m = 0; m < 18; m++) {
+          const a = (m / 18) * Math.PI * 2;
+          const rr = 0.11 * (1.1 - u * 0.65);
+          pushRamPt(pt.x + Math.cos(a) * rr * 0.65, pt.y + Math.sin(a) * rr * 0.85, pt.z + Math.cos(a) * rr * 0.5, cBright, rand() * 0.055 + 0.02, lerp(0.28, 0.54, u));
+        }
+      }
+    }
+
+    // 自訂四散螺旋匯聚 GPU ShaderMaterial（零 CPU 計算，絲滑 60fps！）
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('aScatter', new THREE.Float32BufferAttribute(scatterPos, 3));
@@ -914,15 +952,12 @@
         uniform float uForm;
         void main() {
           vColor = color;
-          // 每顆粒子依部位延遲分波段由四散匯聚到精準金猴輪廓
           float span = max(0.28, 1.0 - aDelay);
           float lp = clamp((uForm - aDelay) / span, 0.0, 1.0);
           float eased = 1.0 - pow(1.0 - lp, 3.0);
           vLocalP = lp;
 
           vec3 basePos = mix(aScatter, position, eased);
-
-          // 飛行過程中的螺旋渦流弧線（快到位時歸零，確保最終圖案 100% 精準！）
           float arc = sin(eased * 3.14159265) * (1.0 - eased * 0.35);
           float rotAng = arc * aSwirl;
           float ca = cos(rotAng), sa = sin(rotAng);
@@ -933,7 +968,7 @@
           float dist = -mv.z;
           float blur = clamp(abs(dist - uFocus) / 6.4, 0.0, 1.0);
           vBlur = blur;
-          float gatherScale = mix(1.45, 1.0, eased);
+          float gatherScale = mix(1.42, 1.0, eased);
           gl_PointSize = clamp((aSize * gatherScale * (1.0 + blur * 2.4) * 235.0) / max(1.0, dist), 1.2, 68.0);
           gl_Position = projectionMatrix * mv;
         }
@@ -949,7 +984,6 @@
           if (d > 1.0) discard;
           float sharp = pow(1.0 - d, 2.8);
           float soft = smoothstep(1.0, 0.72, d) * (0.48 + 0.52 * smoothstep(0.32, 0.82, d));
-          // 剛從四散飛來時略為柔和微透明，匯聚到位時轉為銳利鑽石金光
           float arrive = smoothstep(0.0, 0.25, vLocalP);
           float alpha = mix(sharp, soft * 0.28, vBlur * 0.88) * uMaxAlpha * uOpacityMul * (0.35 + 0.65 * arrive);
           vec3 col = mix(vColor, vec3(1.0, 0.94, 0.76), sharp * (1.0 - vBlur) * (0.35 + 0.2 * arrive));
@@ -957,10 +991,8 @@
         }
       `
     });
-    const ptsMesh = new THREE.Points(geo, ptsMat);
-    g.add(ptsMesh);
+    g.add(new THREE.Points(geo, ptsMat));
 
-    // 提供外部呼叫的統一凝聚進度介面（0 = 完全四散，1 = 100% 凝聚到位）
     g.userData.setFormation = (form, opacity = 1.0) => {
       const f = clamp01(form);
       ptsMat.uniforms.uForm.value = f;
@@ -1349,8 +1381,8 @@
   });
   scene.add(ringsGroup);
 
-  // 立體粒子金猴光雕
-  const monkeyGroup = createSculpturalMonkey();
+  // 立體粒子光雕羊頭＋雙盤羊角
+  const monkeyGroup = createSculpturalRam();
   scene.add(monkeyGroup);
 
   // 平面無厚度文字（Syne Bold 2028 + Montserrat HAPPY NEW YEAR + Outfit www.shower.tw）
@@ -1674,7 +1706,7 @@
       // S02：同一組星環繼續流轉收斂傾角，四散粒子分層凝聚：頭耳 → 軀幹四肢 → 經典捲尾一筆收尾！
       const u = easeInOutCubic((t - T_S01_END) / (T_S02_END - T_S01_END));
       const rawU = clamp01((t - T_S01_END) / (T_S02_END - T_S01_END));
-      phaseEl.textContent = `S02 • 金猴現蹤`;
+      phaseEl.textContent = `S02 • 祥羊現蹤`;
       ringsGroup.position.set(0, lerp(-0.02, layout.ringBaseY * 0.65, u), lerp(-0.25, -0.38, u));
       ringsGroup.scale.setScalar(lerp(0.88 * rs, 0.96 * rs, u));
       ringsGroup.rotation.set(lerp(0.62, 1.08, u), lerp(0.3, 0.12, u), lerp(-0.05, -0.06, u));
@@ -1714,8 +1746,8 @@
 
       monkeyGroup.visible = true;
       monkeyGroup.scale.setScalar(lerp(1.24, layout.monkeyScale, u));
-      monkeyGroup.position.set(-0.08, lerp(0.2, layout.monkeyY, u), lerp(0.1, -0.05, u));
-      monkeyGroup.rotation.set(0.03, -0.12, 0.01);
+      monkeyGroup.position.set(0, lerp(0.2, layout.monkeyY, u), lerp(0.1, -0.05, u));
+      monkeyGroup.rotation.set(0.02, 0, 0);
       monkeyGroup.userData.setFormation(1.0, 0.98);
 
       text2028Mat.uniforms.uOpacity.value = easeOutCubic(clamp01((t - T_S02_END) / 0.65));
@@ -1748,8 +1780,8 @@
 
       monkeyGroup.visible = true;
       monkeyGroup.scale.setScalar(layout.monkeyScale + Math.sin(lt * 1.1) * 0.025);
-      monkeyGroup.position.set(-0.08 + Math.sin(lt * 0.45) * 0.06, layout.monkeyY + Math.sin(lt * 0.9) * 0.07, -0.05);
-      monkeyGroup.rotation.set(0.03, -0.12 + Math.sin(lt * 0.55) * 0.06, Math.sin(lt * 0.4) * 0.02);
+      monkeyGroup.position.set(Math.sin(lt * 0.45) * 0.04, layout.monkeyY + Math.sin(lt * 0.9) * 0.06, -0.05);
+      monkeyGroup.rotation.set(0.02, Math.sin(lt * 0.5) * 0.08, Math.sin(lt * 0.35) * 0.015);
       monkeyGroup.userData.setFormation(1.0, 0.94 + Math.sin(lt * 1.6) * 0.06);
 
       const sweepCycle = (lt % 4.6) / 2.2;
@@ -1788,54 +1820,18 @@
     updateFireworks(dt);
   }
 
-  // ==================== UI 互動綁定 ====================
-  const btnAudio = document.getElementById('btnAudio');
-  const audioIcon = document.getElementById('audioIcon');
-  const audioText = document.getElementById('audioText');
+  // ==================== UI 互動綁定（下方極簡僅保留 Reload） ====================
   const soundHint = document.getElementById('soundHint');
-  const btnPause = document.getElementById('btnPause');
-  const pauseIcon = document.getElementById('pauseIcon');
-  const pauseText = document.getElementById('pauseText');
-
-  function syncAudioUI(on) {
-    audioIcon.textContent = on ? '🔊' : '🔇';
-    audioText.textContent = on ? '音效開' : '音效';
-    btnAudio.classList.toggle('active', on);
-    if (on) soundHint.classList.add('hidden');
-  }
 
   soundHint.addEventListener('click', async () => {
     const on = await sfx.setEnabled(true);
-    syncAudioUI(on);
+    if (on) soundHint.classList.add('hidden');
     resetTimeline();
-  });
-
-  btnAudio.addEventListener('click', async () => {
-    const on = await sfx.setEnabled(!sfx.enabled);
-    syncAudioUI(on);
-  });
-
-  btnPause.addEventListener('click', () => {
-    paused = !paused;
-    pauseIcon.textContent = paused ? '▶' : '⏸';
-    pauseText.textContent = paused ? '繼續' : '暫停';
-    btnPause.classList.toggle('active', paused);
   });
 
   document.getElementById('btnReplay').addEventListener('click', () => {
     paused = false;
-    pauseIcon.textContent = '⏸';
-    pauseText.textContent = '暫停';
-    btnPause.classList.remove('active');
     resetTimeline();
-  });
-
-  document.getElementById('btnSave').addEventListener('click', () => {
-    composer.render();
-    const link = document.createElement('a');
-    link.download = '2028_Happy_New_Year_shower_tw.png';
-    link.href = renderer.domElement.toDataURL('image/png');
-    link.click();
   });
 
   // 啟動渲染迴圈
