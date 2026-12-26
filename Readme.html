@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Readme — 2028 Happy New Year｜www.shower.tw</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #060a16;
+      --card: #0e1629;
+      --border: rgba(245, 208, 138, 0.2);
+      --text: #f5efe0;
+      --muted: #b8bece;
+      --gold: #f5d08a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 40px 20px 64px;
+      background: radial-gradient(circle at 50% 0%, #131f3b 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+      line-height: 1.7;
+    }
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 36px 32px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    h1 { margin: 0 0 10px; font-size: 28px; color: var(--gold); letter-spacing: 0.02em; }
+    h2 { margin: 30px 0 12px; font-size: 19px; color: #ffe7b8; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    p, li { color: var(--text); font-size: 15px; }
+    ul { padding-left: 20px; }
+    a { color: var(--gold); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(245, 208, 138, 0.12);
+      color: #ffe8b8;
+    }
+    pre {
+      background: #080d1b;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #d8e2f5;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: rgba(245, 208, 138, 0.1); color: var(--gold); }
+    .meta {
+      list-style: none;
+      padding: 12px 16px;
+      margin: 18px 0;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .meta li { margin: 4px 0; color: var(--muted); }
+    .meta strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>2028 Happy New Year｜www.shower.tw</h1>
+    <p>以 <strong>Three.js (WebGL)</strong> 為核心製作的 2028 戊申金猴年新年 3D 倒數動畫網站，內建 <strong>Web Audio API</strong> 合成音效、台灣知名地標 3D 光絲天際線與平面無厚度絲綢香檳金排版。</p>
+
+    <ul class="meta">
+      <li><strong>正式網址：</strong><a href="https://www.shower.tw/">https://www.shower.tw/</a>（同時支援 <code>/index</code> 與 <code>/index.html</code>）</li>
+      <li><strong>目前版本：</strong><code>v1.0.0</code>（於瀏覽器 Console 輸出）</li>
+      <li><strong>存放庫：</strong><code>shower220/myhome</code>（GitHub Pages）</li>
+    </ul>
+
+    <h2>動畫分鏡與時長</h2>
+    <p>總長 <strong>13.5 秒</strong>，播畢後自動進入 <strong>S04 無縫循環停留</strong>：</p>
+    <table>
+      <thead>
+        <tr><th>段落</th><th>時間碼</th><th>內容與動態</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>S00</strong></td><td><code>00:00.0 – 00:05.0</code></td><td><strong>5 秒粒子倒數</strong>（<code>5 → 4 → 3 → 2 → 1</code>）：5,200 顆 <code>Syne Bold</code> 星塵凝聚爆散＋倒數進度光環＋水晶鐘聲</td></tr>
+        <tr><td><strong>S01</strong></td><td><code>00:05.0 – 00:07.0</code></td><td><strong>星塵甦醒</strong>：螺旋髮絲光流展開、背景煙火初現、升頻氛圍音</td></tr>
+        <tr><td><strong>S02</strong></td><td><code>00:07.0 – 00:09.2</code></td><td><strong>金猴現蹤</strong>：多層磨砂折射玻璃環收束，核心凝聚立體粒子金猴光雕與和聲閃音</td></tr>
+        <tr><td><strong>S03</strong></td><td><code>00:09.2 – 00:11.5</code></td><td><strong>2028 誕生</strong>：平面無厚度絲綢香檳金 <code>2028</code> 淡入掃光，左右綻放物理垂柳煙火與慶典和弦</td></tr>
+        <tr><td><strong>S04</strong></td><td><code>00:11.5 – 00:13.5 → ∞</code></td><td><strong>循環定格</strong>：<code>HAPPY NEW YEAR</code>、<code>2028</code>、<code>www.shower.tw</code> 與金猴光雕呼吸循環，兩側不定期綻放遠距煙火</td></tr>
+      </tbody>
+    </table>
+
+    <h2>設計規格</h2>
+    <ul>
+      <li><strong>字體系統（設計師幾何無襯線黑體）</strong>
+        <ul>
+          <li><code>2028</code>：<code>Syne Bold (700)</code>（平面無厚度 <code>ShapeGeometry</code>＋絲綢香檳金垂直漸層）</li>
+          <li><code>HAPPY NEW YEAR</code>：<code>Montserrat SemiBold (600)</code> 全大寫寬字距</li>
+          <li><code>www.shower.tw</code>：<code>Outfit Regular (400)</code> 寬字距</li>
+        </ul>
+      </li>
+      <li><strong>下方台灣知名地標光絲天際線（由左至右）</strong>：高雄流行音樂中心 → 高雄 85 大樓（含鏤空窗）→ 台中歌劇院 → 台北表演藝術中心（球體）→ 圓山大飯店 → 新光摩天大樓 → 南山廣場 → 台北 101 → 陶朱隱園</li>
+      <li><strong>音效系統</strong>：純原生 Web Audio API 合成（免額外音檔），包含午夜氛圍底音、倒數水晶鐘聲、升頻過場、閃音和弦與高空煙火「嘭／噼啪」音效</li>
+      <li><strong>互動控制</strong>：開啟／靜音音效、暫停／繼續、從 5 秒倒數重播、下載賀卡截圖（PNG）、滑鼠／觸控微幅 3D 視差</li>
+    </ul>
+
+    <h2>檔案結構</h2>
+    <pre>.
+├── CNAME
+├── index.html          # 主動畫頁面（Three.js + Web Audio）
+├── index/index.html    # /index 路徑相容導向
+├── paths.json          # Syne Bold / Montserrat SemiBold 向量輪廓
+├── fonts/              # 內建幾何黑體字檔
+├── Readme.md
+└── Readme.html</pre>
+
+    <h2>更新紀錄</h2>
+    <ul>
+      <li><strong>v1.0.0</strong>（2026-12-26）：初版正式上線，含 5 秒粒子倒數、立體金猴光雕、平面無厚度 <code>2028</code>、台灣九大地標光絲天際線、Web Audio 合成音效與賀卡 PNG 下載功能。</li>
+    </ul>
+  </main>
+</body>
+</html>
