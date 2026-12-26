@@ -227,7 +227,7 @@
     <span>點擊開啟音效・重啟 2028 倒數</span>
   </button>
 
-  <div id="phaseLabel">2028 • v1.0.0</div>
+  <div id="phaseLabel">2028 • v1.0.1</div>
 
   <nav id="hud" aria-label="動畫控制列">
     <button id="btnAudio" class="hud-btn" type="button" title="切換音效">
@@ -252,7 +252,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.0.0';
+  const APP_VERSION = 'v1.0.1';
   console.log(`[2028 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：5s 粒子倒數 + 8.5s 主演繹 → S04 無縫循環
@@ -681,13 +681,13 @@
     return mat;
   }
 
-  function createGlassTorus(radius, tube, tiltX, tiltY, tiltZ, color = 0x9cb8dd, opacity = 0.3) {
+  function createGlassTorus(radius, tube, tiltX, tiltY, tiltZ, color = 0x9cb8dd, opacity = 0.14) {
     const mat = new THREE.MeshPhysicalMaterial({
-      color, metalness: 0.28, roughness: 0.18, roughnessMap: frostTex,
-      transparent: true, opacity, transmission: 0.25, thickness: 0.4, ior: 1.48,
-      clearcoat: 1.0, clearcoatRoughness: 0.08, iridescence: 0.45, iridescenceIOR: 1.32,
-      envMapIntensity: 1.45, emissive: new THREE.Color(0x0b162a), emissiveIntensity: 0.12,
-      side: THREE.DoubleSide
+      color, metalness: 0.18, roughness: 0.16, roughnessMap: frostTex,
+      transparent: true, opacity, depthWrite: false,
+      clearcoat: 0.75, clearcoatRoughness: 0.12, iridescence: 0.5, iridescenceIOR: 1.32,
+      envMapIntensity: 1.35, emissive: new THREE.Color(0x0b162a), emissiveIntensity: 0.08,
+      side: THREE.FrontSide
     });
     const m = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 36, 160), mat);
     m.rotation.set(tiltX, tiltY, tiltZ);
@@ -697,13 +697,13 @@
 
   function createGoldWireRing(radius, tube, tiltX, tiltY, tiltZ) {
     const mat = new THREE.MeshStandardMaterial({
-      color: 0xe6b65a, metalness: 0.98, roughness: 0.16,
-      emissive: new THREE.Color(0x9c651c), emissiveIntensity: 0.42, envMapIntensity: 1.9,
-      transparent: true, opacity: 1.0
+      color: 0xe6b65a, metalness: 0.95, roughness: 0.18,
+      emissive: new THREE.Color(0x9c651c), emissiveIntensity: 0.32, envMapIntensity: 1.6,
+      transparent: true, opacity: 0.34, depthWrite: false
     });
     const m = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 14, 160), mat);
     m.rotation.set(tiltX, tiltY, tiltZ);
-    m.userData.baseOpacity = 1.0;
+    m.userData.baseOpacity = 0.34;
     return m;
   }
 
@@ -1190,14 +1190,17 @@
   const cdTicks = createBokehPoints(tickPos, tickCol, tickSz, 11.6, 0.95);
   cdGroup.add(cdTicks);
 
-  // 主玻璃環與螺旋光絲群組（S01–S04）
+  // 主玻璃環與螺旋光絲群組（S01–S04：輕盈薄紗半透明，絕不遮擋 2028 字面）
   const ringsGroup = new THREE.Group();
   ringsGroup.position.set(0, -0.22, -0.45);
-  const glassOuter = createGlassTorus(4.75, 0.11, 1.4, 0.08, -0.05, 0x9cb8dd, 0.3);
-  const glassInner = createGlassTorus(4.0, 0.068, 1.42, -0.11, 0.06, 0xe8cca0, 0.24);
+  const glassOuter = createGlassTorus(4.75, 0.11, 1.4, 0.08, -0.05, 0xb6d2f5, 0.15);
+  const glassInner = createGlassTorus(4.0, 0.068, 1.42, -0.11, 0.06, 0xf2d9a8, 0.12);
   const goldWire = createGoldWireRing(4.36, 0.012, 1.4, 0.06, -0.07);
-  const orbitalStreams = createOrbitalStreams(22, 4.35, 1.15, [1.4, 0.08, -0.06], 2100, 0.64);
+  const orbitalStreams = createOrbitalStreams(22, 4.35, 1.15, [1.4, 0.08, -0.06], 2100, 0.36);
   ringsGroup.add(glassOuter, glassInner, goldWire, orbitalStreams);
+  ringsGroup.traverse((obj) => {
+    if (obj.isMesh || obj.isPoints) obj.renderOrder = 3;
+  });
   scene.add(ringsGroup);
 
   // S01–S02 額外螺旋喚醒光流
@@ -1211,14 +1214,17 @@
 
   // 平面無厚度文字（Syne Bold 2028 + Montserrat HAPPY NEW YEAR + Outfit www.shower.tw）
   const text2028Mat = createFlatGoldMaterial();
+  text2028Mat.uniforms.uBright.value = 0.96;
   const text2028 = buildFlatText(paths.y2028, text2028Mat);
   text2028.scale.setScalar(0.94);
   text2028.position.set(0, -0.1, 0.26);
+  text2028.traverse((obj) => { if (obj.isMesh) obj.renderOrder = 1; });
   scene.add(text2028);
 
   const hnyMat = createFlatGoldMaterial();
   const hnyText = buildFlatText(paths.hny, hnyMat);
   hnyText.position.set(0, 1.25, 0.35);
+  hnyText.traverse((obj) => { if (obj.isMesh) obj.renderOrder = 1; });
   scene.add(hnyText);
 
   const dividerGroup = new THREE.Group();
