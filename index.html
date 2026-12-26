@@ -266,6 +266,7 @@
 </head>
 <body>
   <canvas id="stage"></canvas>
+  <audio id="bgm" src="./audio/bgm_2027.mp3?v=1.7.0" loop preload="auto" playsinline></audio>
 
   <div id="loader">
     <div class="spinner"></div>
@@ -282,7 +283,7 @@
     </div>
   </div>
 
-  <div id="phaseLabel">2027 • v1.6.2</div>
+  <div id="phaseLabel">2027 • v1.7.0</div>
 
   <div id="hud">
     <button id="btnReplay" class="hud-btn" type="button" aria-label="Reload" title="Reload">
@@ -300,7 +301,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.6.2';
+  const APP_VERSION = 'v1.7.0';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -406,18 +407,21 @@
       this.saturator.connect(this.master);
       this.saturator.connect(this.reverb);
 
-      // 歡樂慶典循環音樂獨立匯流排（供 2027 出現後淡入與重播時乾淨淡出）
-      this.musicBus = this.ctx.createGain();
-      this.musicBus.gain.value = 0.0001;
-      this.musicBus.connect(this.master);
-      const mRev = this.ctx.createGain();
-      mRev.gain.value = 0.3;
-      this.musicBus.connect(mRev);
-      mRev.connect(this.reverb);
+      // 歡樂慶典循環音樂改用 Lyria-4 錄音室等級 MP3，透過 GainNode 控制音量（100% 支援 iOS Safari 淡入！）
+      this.bgmEl = document.getElementById('bgm');
+      this.bgmGain = this.ctx.createGain();
+      this.bgmGain.gain.value = 0.0001;
+      this.bgmGain.connect(this.master);
+      try {
+        this.bgmSource = this.ctx.createMediaElementSource(this.bgmEl);
+        this.bgmSource.connect(this.bgmGain);
+        this.bgmUseWebAudio = true;
+      } catch {
+        this.bgmUseWebAudio = false;
+      }
+      this.bgmUnlocked = false;
       this.musicRunning = false;
-      this.musicTimer = null;
-      this.musicNextTime = 0;
-      this.musicStep = 0;
+      this.bgmFadeTimer = null;
 
       // 極柔和午夜星穹氛圍底音（五度長音 Pad）
       this.ambientGain = this.ctx.createGain();
@@ -664,167 +668,100 @@
       });
     }
 
-    // ==================== 64 秒歡樂慶典循環音樂（C 大調 120 BPM × 32 小節，4 段編曲層次演進） ====================
-    startCelebrationMusic() {
-      if (!this.enabled || !this.ctx || this.musicRunning) return;
-      this.ensureActive();
-      this.musicRunning = true;
-      this.musicStep = 0; // 每步為 8 分音符（0.25s，512 步 = 64 秒無縫循環！）
-      this.musicNextTime = this.ctx.currentTime + 0.08;
-
-      const now = this.ctx.currentTime;
-      this.musicBus.gain.cancelScheduledValues(now);
-      this.musicBus.gain.setValueAtTime(0.0001, now);
-      this.musicBus.gain.linearRampToValueAtTime(0.95, now + 3.0); // 柔美 3 秒淡入並提升音樂音量
-
-      // MIDI 音高轉頻率
-      const m2f = (n) => 440 * Math.pow(2, (n - 69) / 12);
-
-      // 8 小節明亮慶典和弦進行（每小節 8 步，重複 4 次 = 32 小節 ≈ 64 秒）
-      const chords = [
-        [48, 60, 64, 67], // C
-        [47, 59, 62, 67], // G/B
-        [45, 57, 60, 64], // Am
-        [41, 53, 57, 60], // F
-        [48, 60, 64, 67], // C
-        [40, 55, 59, 64], // Em
-        [41, 53, 57, 64], // Fmaj7
-        [43, 55, 59, 62]  // G7
-      ];
-
-      // 歡樂明亮主旋律動機（每小節 8 步，null 為延音/休止）
-      const melodyA = [
-        [72, 74, 76, null, 79, null, 76, 74],
-        [74, null, 71, 74, 79, null, 74, null],
-        [76, 74, 72, null, 69, null, 72, 76],
-        [77, null, 76, 74, 72, null, null, null],
-        [72, 76, 79, null, 81, 79, 76, 72],
-        [79, null, 76, 74, 71, null, 74, 76],
-        [77, 76, 74, 72, 69, null, 72, 77],
-        [79, null, 74, null, 71, 72, 74, null]
-      ];
-      const melodyB = [
-        [84, null, 79, 81, 84, null, 79, 76],
-        [83, null, 79, null, 74, 76, 79, null],
-        [81, null, 76, 79, 81, null, 76, 72],
-        [81, 79, 77, null, 76, null, 72, null],
-        [84, 83, 81, 79, 76, null, 79, 84],
-        [83, null, 79, 76, 74, null, 79, null],
-        [81, null, 77, 74, 72, null, 77, 81],
-        [79, 81, 83, null, 84, null, 79, null]
-      ];
-
-      const scheduleNote = (freq, start, dur, type, amp, cutoff = 2800) => {
-        const osc = this.ctx.createOscillator();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, start);
-        const filt = this.ctx.createBiquadFilter();
-        filt.type = 'lowpass';
-        filt.frequency.value = cutoff;
-        const g = this.ctx.createGain();
-        g.gain.setValueAtTime(0.0005, start);
-        g.gain.linearRampToValueAtTime(amp, start + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0005, start + dur);
-        osc.connect(filt); filt.connect(g); g.connect(this.musicBus);
-        osc.start(start); osc.stop(start + dur + 0.04);
-      };
-
-      const scheduleShaker = (start, amp) => {
-        const s = this.ctx.createBufferSource();
-        s.buffer = this.noiseBuf;
-        const hp = this.ctx.createBiquadFilter();
-        hp.type = 'highpass';
-        hp.frequency.value = 5200;
-        const g = this.ctx.createGain();
-        g.gain.setValueAtTime(0.0005, start);
-        g.gain.linearRampToValueAtTime(amp, start + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.0004, start + 0.065);
-        s.connect(hp); hp.connect(g); g.connect(this.musicBus);
-        s.start(start); s.stop(start + 0.08);
-      };
-
-      const scheduleKick = (start, amp) => {
-        const o = this.ctx.createOscillator();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(118, start);
-        o.frequency.exponentialRampToValueAtTime(44, start + 0.14);
-        const g = this.ctx.createGain();
-        g.gain.setValueAtTime(0.0008, start);
-        g.gain.linearRampToValueAtTime(amp, start + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.0005, start + 0.18);
-        o.connect(g); g.connect(this.musicBus);
-        o.start(start); o.stop(start + 0.2);
-      };
-
-      const stepDur = 0.25; // 120 BPM 八分音符
-      const scheduler = () => {
-        if (!this.musicRunning || !this.enabled || !this.ctx) return;
-        const ahead = this.ctx.currentTime + 0.3;
-        while (this.musicNextTime < ahead) {
-          const stepInLoop = this.musicStep % 256; // 32 小節 × 8 步 = 256 步 = 64 秒！
-          const bar = Math.floor(stepInLoop / 8);  // 0..31
-          const section = Math.floor(bar / 8);     // 0:柔和開場 1:輕快律動 2:歡樂高潮 3:星光收束
-          const chordIdx = bar % 8;
-          const sub = stepInLoop % 8;              // 0..7
-          const t = this.musicNextTime;
-          const ch = chords[chordIdx];
-
-          // 溫暖和弦 Pad（每小節第 1 拍長音鋪底）
-          if (sub === 0) {
-            ch.forEach((n, idx) => {
-              if (idx === 0) return;
-              scheduleNote(m2f(n), t, stepDur * 7.8, 'triangle', section === 2 ? 0.068 : 0.052, 1100);
-            });
-          }
-
-          // 輕盈分解和弦／豎琴琶音
-          const arpNote = ch[1 + (sub % 3)] + (section === 2 && sub >= 4 ? 12 : 0);
-          scheduleNote(m2f(arpNote), t, stepDur * 1.4, 'sine', section === 0 ? 0.045 : 0.058, 3200);
-
-          // 主旋律（第 2 段起加入高潮旋律 melodyB）
-          const mel = section === 2 ? melodyB[chordIdx][sub] : (section === 3 ? (sub % 2 === 0 ? melodyA[chordIdx][sub] : null) : melodyA[chordIdx][sub]);
-          if (mel !== null) {
-            scheduleNote(m2f(mel), t, stepDur * 1.9, section === 2 ? 'triangle' : 'sine', section === 2 ? 0.088 : 0.072, 3600);
-            // 清脆鐘琴泛音點綴
-            if (section === 1 || section === 2 || sub === 0) {
-              scheduleNote(m2f(mel + 12), t, stepDur * 1.1, 'sine', 0.028, 5200);
-            }
-          }
-
-          // 第 1, 2 段加入歡樂彈性低音與柔和節拍
-          if (section === 1 || section === 2) {
-            if (sub === 0 || sub === 4) {
-              scheduleNote(m2f(ch[0]), t, stepDur * 2.2, 'triangle', 0.14, 480);
-              scheduleKick(t, section === 2 ? 0.18 : 0.12);
-            }
-            if (sub === 2 || sub === 6) {
-              scheduleShaker(t, section === 2 ? 0.042 : 0.028);
-            } else if (section === 2) {
-              scheduleShaker(t, 0.016);
-            }
-          } else if (section === 3 && sub === 0) {
-            scheduleNote(m2f(ch[0]), t, stepDur * 5.0, 'sine', 0.09, 420);
-          }
-
-          this.musicNextTime += stepDur;
-          this.musicStep++;
+    // ==================== 60 秒 Lyria-4 錄音室等級 MP3 循環音樂（相容 iOS Safari 真實淡入） ====================
+    unlockBgm() {
+      const el = this.bgmEl || document.getElementById('bgm');
+      if (!el) return;
+      this.bgmEl = el;
+      if (this.bgmUnlocked) return;
+      try {
+        if (this.bgmGain && this.ctx) {
+          this.bgmGain.gain.cancelScheduledValues(this.ctx.currentTime);
+          this.bgmGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+        } else {
+          el.volume = 0;
         }
-      };
+        el.muted = true;
+        const p = el.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (!this.musicRunning) {
+              el.pause();
+              el.currentTime = 0;
+            }
+            el.muted = false;
+            this.bgmUnlocked = true;
+          }).catch(() => { el.muted = false; });
+        } else {
+          el.muted = false;
+        }
+      } catch {}
+    }
 
-      scheduler();
-      this.musicTimer = setInterval(scheduler, 90);
+    startCelebrationMusic() {
+      if (!this.enabled || this.musicRunning) return;
+      this.ensureActive();
+      const el = this.bgmEl || document.getElementById('bgm');
+      if (!el) return;
+      this.bgmEl = el;
+      this.musicRunning = true;
+
+      if (this.bgmFadeTimer) {
+        clearInterval(this.bgmFadeTimer);
+        this.bgmFadeTimer = null;
+      }
+
+      try {
+        el.muted = false;
+        el.currentTime = 0;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch {}
+
+      // 3.0 秒柔美淡入至飽滿的 0.85（透過 Web Audio GainNode，iOS Safari 也完全有效！）
+      if (this.bgmUseWebAudio && this.bgmGain && this.ctx) {
+        const now = this.ctx.currentTime;
+        this.bgmGain.gain.cancelScheduledValues(now);
+        this.bgmGain.gain.setValueAtTime(0.0001, now);
+        this.bgmGain.gain.linearRampToValueAtTime(0.85, now + 3.0);
+      } else {
+        el.volume = 0;
+        const targetVol = 0.82;
+        const fadeMs = 3000;
+        const startedAt = performance.now();
+        this.bgmFadeTimer = setInterval(() => {
+          if (!this.musicRunning || !this.bgmEl) {
+            clearInterval(this.bgmFadeTimer);
+            this.bgmFadeTimer = null;
+            return;
+          }
+          const u = Math.min(1, (performance.now() - startedAt) / fadeMs);
+          this.bgmEl.volume = targetVol * (1 - Math.pow(1 - u, 2));
+          if (u >= 1) {
+            clearInterval(this.bgmFadeTimer);
+            this.bgmFadeTimer = null;
+          }
+        }, 50);
+      }
     }
 
     stopCelebrationMusic() {
       this.musicRunning = false;
-      if (this.musicTimer) {
-        clearInterval(this.musicTimer);
-        this.musicTimer = null;
+      if (this.bgmFadeTimer) {
+        clearInterval(this.bgmFadeTimer);
+        this.bgmFadeTimer = null;
       }
-      if (this.musicBus && this.ctx) {
+      if (this.bgmGain && this.ctx) {
         const now = this.ctx.currentTime;
-        this.musicBus.gain.cancelScheduledValues(now);
-        this.musicBus.gain.setTargetAtTime(0.0001, now, 0.08);
+        this.bgmGain.gain.cancelScheduledValues(now);
+        this.bgmGain.gain.setValueAtTime(0.0001, now);
+      }
+      const el = this.bgmEl || document.getElementById('bgm');
+      if (el) {
+        try {
+          el.pause();
+          el.currentTime = 0;
+        } catch {}
       }
     }
   }
@@ -2285,8 +2222,9 @@
   const btnStart = document.getElementById('btnStart');
 
   btnStart.addEventListener('click', async () => {
-    // 必須於同步點擊手勢內同時呼叫音效解鎖與 iOS 陀螺儀權限請求
+    // 必須於同步點擊手勢內同時呼叫音效解鎖、MP3 預解鎖與 iOS 陀螺儀權限請求
     const audioTask = sfx.setEnabled(true);
+    sfx.unlockBgm();
     const gyroTask = enableGyro();
     await Promise.allSettled([audioTask, gyroTask]);
 
@@ -2301,8 +2239,9 @@
       btnStart.click();
       return;
     }
-    // Reload 時同步確保 AudioContext 喚醒且音效維持開啟，並即時播放第一聲倒數 5
+    // Reload 時同步確保 AudioContext 與 MP3 皆維持解鎖，並即時播放第一聲倒數 5
     sfx.setEnabled(true);
+    sfx.unlockBgm();
     enableGyro();
     paused = false;
     resetTimeline();
