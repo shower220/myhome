@@ -227,7 +227,7 @@
     <span>點擊開啟音效・重啟 2028 倒數</span>
   </button>
 
-  <div id="phaseLabel">2028 • v1.1.0</div>
+  <div id="phaseLabel">2028 • v1.2.0</div>
 
   <nav id="hud" aria-label="動畫控制列">
     <button id="btnAudio" class="hud-btn" type="button" title="切換音效">
@@ -252,7 +252,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.1.0';
+  const APP_VERSION = 'v1.2.0';
   console.log(`[2028 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 金猴匯聚 → 2028 揭幕 → S04 無縫循環
@@ -800,19 +800,43 @@
   })();
   scene.add(globalDust);
 
-  // ==================== 立體粒子光雕金猴 ====================
+  // ==================== 立體粒子光雕金猴（支援四散 → 螺旋分層匯聚成型） ====================
   function createSculpturalMonkey() {
     const g = new THREE.Group();
-    const pos = [], col = [], sz = [];
+    const pos = [], scatterPos = [], delays = [], swirlSeeds = [], col = [], sz = [];
+    const fiberItems = [];
     const cGold = new THREE.Color(0xffc354), cBright = new THREE.Color(0xffefc2), cAmber = new THREE.Color(0xe07b36);
 
-    const addCurveCloud = (pts, density, thickness, fiberCount = 3, fiberR = 0.0085) => {
+    const pushMonkeyPt = (tx, ty, tz, c, pointSize, baseDelay) => {
+      pos.push(tx, ty, tz);
+      // 由四面八方的 3D 星空螺旋區域出發（帶前後景深散落）
+      const ang = Math.atan2(ty, tx) + (rand() - 0.5) * 2.2;
+      const rad = 3.2 + rand() * 5.2;
+      scatterPos.push(
+        tx + Math.cos(ang) * rad,
+        ty + Math.sin(ang) * (rad * 0.72) + (rand() - 0.5) * 1.8,
+        tz + (rand() - 0.5) * 5.8
+      );
+      // 同部位內部也帶細微先後差，讓凝聚更有絲綢層次感
+      delays.push(Math.min(0.62, Math.max(0.0, baseDelay + (rand() - 0.35) * 0.12)));
+      swirlSeeds.push((rand() * 2 - 1) * 1.45);
+      col.push(c.r, c.g, c.b);
+      sz.push(pointSize);
+    };
+
+    const addCurveCloud = (pts, density, thickness, fiberCount = 3, fiberR = 0.0085, delayStart = 0.12, delayEnd = 0.32) => {
       const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
       for (let i = 0; i < density; i++) {
         const u = rand(), pt = curve.getPoint(u), r = thickness * (0.18 + rand() * 0.88), ang = rand() * Math.PI * 2;
-        pos.push(pt.x + Math.cos(ang) * r, pt.y + Math.sin(ang) * r, pt.z + (rand() - 0.5) * thickness * 1.7);
         const p = rand(), c = p < 0.52 ? cGold : p < 0.78 ? cBright : cAmber;
-        col.push(c.r, c.g, c.b); sz.push(rand() * 0.092 + 0.026);
+        pushMonkeyPt(
+          pt.x + Math.cos(ang) * r,
+          pt.y + Math.sin(ang) * r,
+          pt.z + (rand() - 0.5) * thickness * 1.7,
+          c,
+          rand() * 0.092 + 0.026,
+          lerp(delayStart, delayEnd, u)
+        );
       }
       for (let f = 0; f < fiberCount; f++) {
         const fPts = [];
@@ -825,36 +849,128 @@
           ));
         }
         const fg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fPts), 56, fiberR * (0.75 + rand() * 0.45), 6, false);
-        g.add(new THREE.Mesh(fg, createFiberMaterial(0xe09630, 0xffd778, 0.86, 0.4 + f * 0.14, 0.42, 0.18)));
+        const fm = createFiberMaterial(0xe09630, 0xffd778, 0.86, 0.4 + f * 0.14, 0.42, 0.18);
+        const mesh = new THREE.Mesh(fg, fm);
+        g.add(mesh);
+        fiberItems.push({ mat: fm, delayStart: delayStart + 0.1, delayEnd: delayEnd + 0.14 });
       }
     };
 
-    // 頭部 + 微凸吻部 + 圓耳
+    // 第 1 波（最早凝聚）：靈動頭部 + 圓耳 + 額頂輪廓
     const hc = new THREE.Vector3(-0.66, 0.44, 0.08);
     for (let i = 0; i < 620; i++) {
       const th = rand() * Math.PI * 2, ph = Math.acos(2 * rand() - 1), r = 0.18 * (0.45 + rand() * 0.55);
       const snout = (Math.cos(th) < -0.45 && Math.sin(ph) > 0.28) ? -0.095 : 0;
-      pos.push(hc.x + r * Math.sin(ph) * Math.cos(th) + snout, hc.y + r * Math.cos(ph) * 0.94, hc.z + r * Math.sin(ph) * Math.sin(th) * 0.88);
       const c = rand() < 0.46 ? cBright : rand() < 0.85 ? cGold : cAmber;
-      col.push(c.r, c.g, c.b); sz.push(rand() * 0.085 + 0.022);
+      pushMonkeyPt(hc.x + r * Math.sin(ph) * Math.cos(th) + snout, hc.y + r * Math.cos(ph) * 0.94, hc.z + r * Math.sin(ph) * Math.sin(th) * 0.88, c, rand() * 0.085 + 0.022, 0.04);
     }
     for (let i = 0; i < 180; i++) {
       const a = rand() * Math.PI * 2, r = rand() * 0.088;
-      pos.push(-0.48 + Math.cos(a) * r, 0.56 + Math.sin(a) * r, 0.05 + (rand() - 0.5) * 0.09);
-      col.push(cGold.r, cGold.g, cGold.b); sz.push(rand() * 0.08 + 0.02);
+      pushMonkeyPt(-0.48 + Math.cos(a) * r, 0.56 + Math.sin(a) * r, 0.05 + (rand() - 0.5) * 0.09, cGold, rand() * 0.08 + 0.02, 0.06);
     }
-    addCurveCloud([[-0.86, 0.36, 0.12], [-0.82, 0.54, 0.14], [-0.62, 0.64, 0.08], [-0.46, 0.52, 0.04], [-0.52, 0.31, 0.06]], 160, 0.035, 3, 0.0072);
-    addCurveCloud([[-0.56, 0.33, 0.06], [-0.36, 0.16, 0.02], [-0.08, 0.0, -0.04], [0.24, -0.07, -0.02], [0.48, -0.02, 0.04]], 820, 0.15, 5, 0.0095);
-    addCurveCloud([[-0.44, 0.18, 0.08], [-0.72, 0.02, 0.14], [-1.0, 0.08, 0.18], [-1.2, 0.28, 0.16]], 420, 0.065, 3, 0.0072);
-    addCurveCloud([[-0.36, 0.12, -0.06], [-0.54, -0.14, -0.1], [-0.72, -0.3, -0.08]], 280, 0.06, 2, 0.0065);
-    addCurveCloud([[0.34, -0.07, 0.04], [0.16, -0.3, 0.1], [-0.08, -0.38, 0.06], [-0.24, -0.46, 0.02]], 440, 0.08, 3, 0.0072);
-    addCurveCloud([[0.46, 0.0, 0.02], [0.88, 0.18, -0.16], [1.3, 0.56, -0.06], [1.56, 0.28, 0.18], [1.42, -0.26, 0.24], [1.06, -0.38, 0.06], [0.92, -0.1, -0.1], [1.1, 0.1, -0.14]], 1180, 0.068, 6, 0.0082);
+    addCurveCloud([[-0.86, 0.36, 0.12], [-0.82, 0.54, 0.14], [-0.62, 0.64, 0.08], [-0.46, 0.52, 0.04], [-0.52, 0.31, 0.06]], 160, 0.035, 3, 0.0072, 0.02, 0.14);
+
+    // 第 2 波：頸肩 → 弓背軀幹 → 手臂與後腿依序接續成形
+    addCurveCloud([[-0.56, 0.33, 0.06], [-0.36, 0.16, 0.02], [-0.08, 0.0, -0.04], [0.24, -0.07, -0.02], [0.48, -0.02, 0.04]], 820, 0.15, 5, 0.0095, 0.12, 0.34);
+    addCurveCloud([[-0.44, 0.18, 0.08], [-0.72, 0.02, 0.14], [-1.0, 0.08, 0.18], [-1.2, 0.28, 0.16]], 420, 0.065, 3, 0.0072, 0.16, 0.34);
+    addCurveCloud([[-0.36, 0.12, -0.06], [-0.54, -0.14, -0.1], [-0.72, -0.3, -0.08]], 280, 0.06, 2, 0.0065, 0.2, 0.36);
+    addCurveCloud([[0.34, -0.07, 0.04], [0.16, -0.3, 0.1], [-0.08, -0.38, 0.06], [-0.24, -0.46, 0.02]], 440, 0.08, 3, 0.0072, 0.24, 0.42);
+
+    // 第 3 波（壓軸收尾）：修長 S 型大捲尾由尾根盤旋至尾尖，如金墨一筆收尾！
+    addCurveCloud([[0.46, 0.0, 0.02], [0.88, 0.18, -0.16], [1.3, 0.56, -0.06], [1.56, 0.28, 0.18], [1.42, -0.26, 0.24], [1.06, -0.38, 0.06], [0.92, -0.1, -0.1], [1.1, 0.1, -0.14]], 1180, 0.068, 6, 0.0082, 0.28, 0.56);
+
+    // 指尖觸碰的星芒光球（在手臂到位時璀璨點亮）
     for (let i = 0; i < 150; i++) {
       const r = rand() * 0.14, th = rand() * Math.PI * 2, ph = Math.acos(2 * rand() - 1);
-      pos.push(-1.24 + r * Math.sin(ph) * Math.cos(th), 0.31 + r * Math.cos(ph), 0.16 + r * Math.sin(ph) * Math.sin(th));
-      col.push(cBright.r, cBright.g, cBright.b); sz.push(rand() * 0.125 + 0.028);
+      pushMonkeyPt(-1.24 + r * Math.sin(ph) * Math.cos(th), 0.31 + r * Math.cos(ph), 0.16 + r * Math.sin(ph) * Math.sin(th), cBright, rand() * 0.125 + 0.028, 0.34);
     }
-    g.add(createBokehPoints(pos, col, sz, 11.8, 0.98));
+
+    // 自訂金猴四散螺旋匯聚 ShaderMaterial（零 CPU 每幀計算，絲滑 60fps！）
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('aScatter', new THREE.Float32BufferAttribute(scatterPos, 3));
+    geo.setAttribute('aDelay', new THREE.Float32BufferAttribute(delays, 1));
+    geo.setAttribute('aSwirl', new THREE.Float32BufferAttribute(swirlSeeds, 1));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('aSize', new THREE.Float32BufferAttribute(sz, 1));
+
+    const ptsMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
+      uniforms: {
+        uFocus: { value: 12.2 },
+        uMaxAlpha: { value: 0.98 },
+        uOpacityMul: { value: 1.0 },
+        uForm: { value: 1.0 }
+      },
+      vertexShader: `
+        attribute vec3 aScatter;
+        attribute float aDelay;
+        attribute float aSwirl;
+        attribute float aSize;
+        varying vec3 vColor;
+        varying float vBlur;
+        varying float vLocalP;
+        uniform float uFocus;
+        uniform float uForm;
+        void main() {
+          vColor = color;
+          // 每顆粒子依部位延遲分波段由四散匯聚到精準金猴輪廓
+          float span = max(0.28, 1.0 - aDelay);
+          float lp = clamp((uForm - aDelay) / span, 0.0, 1.0);
+          float eased = 1.0 - pow(1.0 - lp, 3.0);
+          vLocalP = lp;
+
+          vec3 basePos = mix(aScatter, position, eased);
+
+          // 飛行過程中的螺旋渦流弧線（快到位時歸零，確保最終圖案 100% 精準！）
+          float arc = sin(eased * 3.14159265) * (1.0 - eased * 0.35);
+          float rotAng = arc * aSwirl;
+          float ca = cos(rotAng), sa = sin(rotAng);
+          vec2 swirled = mat2(ca, -sa, sa, ca) * basePos.xy;
+          vec3 finalPos = vec3(swirled.x, swirled.y, basePos.z + arc * aSwirl * 0.65);
+
+          vec4 mv = modelViewMatrix * vec4(finalPos, 1.0);
+          float dist = -mv.z;
+          float blur = clamp(abs(dist - uFocus) / 6.4, 0.0, 1.0);
+          vBlur = blur;
+          float gatherScale = mix(1.45, 1.0, eased);
+          gl_PointSize = clamp((aSize * gatherScale * (1.0 + blur * 2.4) * 235.0) / max(1.0, dist), 1.2, 68.0);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vBlur;
+        varying float vLocalP;
+        uniform float uMaxAlpha, uOpacityMul;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float d = length(uv) * 2.0;
+          if (d > 1.0) discard;
+          float sharp = pow(1.0 - d, 2.8);
+          float soft = smoothstep(1.0, 0.72, d) * (0.48 + 0.52 * smoothstep(0.32, 0.82, d));
+          // 剛從四散飛來時略為柔和微透明，匯聚到位時轉為銳利鑽石金光
+          float arrive = smoothstep(0.0, 0.25, vLocalP);
+          float alpha = mix(sharp, soft * 0.28, vBlur * 0.88) * uMaxAlpha * uOpacityMul * (0.35 + 0.65 * arrive);
+          vec3 col = mix(vColor, vec3(1.0, 0.94, 0.76), sharp * (1.0 - vBlur) * (0.35 + 0.2 * arrive));
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+    const ptsMesh = new THREE.Points(geo, ptsMat);
+    g.add(ptsMesh);
+
+    // 提供外部呼叫的統一凝聚進度介面（0 = 完全四散，1 = 100% 凝聚到位）
+    g.userData.setFormation = (form, opacity = 1.0) => {
+      const f = clamp01(form);
+      ptsMat.uniforms.uForm.value = f;
+      ptsMat.uniforms.uOpacityMul.value = opacity;
+      for (const item of fiberItems) {
+        const localF = clamp01((f - item.delayStart) / Math.max(0.15, item.delayEnd - item.delayStart));
+        item.mat.uniforms.uOpacityMul.value = easeOutCubic(localF) * opacity;
+      }
+    };
+    g.userData.setFormation(0.0, 0.0);
     return g;
   }
 
@@ -1535,7 +1651,17 @@
       orbitalStreams.rotation.set(0, 0, baseSpinZ * 1.4);
       setGroupOpacity(ringsGroup, 1.0);
 
-      monkeyGroup.visible = false;
+      // S01 後半段提前浮現四散金粉粒子，開始往星環中央漩渦盤旋集合！
+      const preGather = clamp01((t - (T_COUNTDOWN + 1.25)) / (T_S01_END - (T_COUNTDOWN + 1.25)));
+      if (preGather > 0) {
+        monkeyGroup.visible = true;
+        monkeyGroup.scale.setScalar(layout.isPortrait ? 1.04 : 1.0);
+        monkeyGroup.position.set(-0.08, 0.02, 0.1);
+        monkeyGroup.rotation.set(0.04, lerp(-0.42, -0.32, preGather), 0.02);
+        monkeyGroup.userData.setFormation(preGather * 0.24, easeOutCubic(preGather) * 0.9);
+      } else {
+        monkeyGroup.visible = false;
+      }
       text2028Mat.uniforms.uOpacity.value = 0;
       hnyMat.uniforms.uOpacity.value = 0;
       dividerGroup.visible = false;
@@ -1545,8 +1671,9 @@
       camY = Math.sin(u * Math.PI * 0.5) * 0.22;
       camZ = lerp(baseCamZ - 0.2, baseCamZ - 1.1, u);
     } else if (t < T_S02_END) {
-      // S02：同一組星環繼續流轉收斂傾角，核心由剛才擴散的星塵匯聚成立體金猴！
+      // S02：同一組星環繼續流轉收斂傾角，四散粒子分層凝聚：頭耳 → 軀幹四肢 → 經典捲尾一筆收尾！
       const u = easeInOutCubic((t - T_S01_END) / (T_S02_END - T_S01_END));
+      const rawU = clamp01((t - T_S01_END) / (T_S02_END - T_S01_END));
       phaseEl.textContent = `S02 • 金猴現蹤`;
       ringsGroup.position.set(0, lerp(-0.02, layout.ringBaseY * 0.65, u), lerp(-0.25, -0.38, u));
       ringsGroup.scale.setScalar(lerp(0.88 * rs, 0.96 * rs, u));
@@ -1559,10 +1686,10 @@
       setGroupOpacity(ringsGroup, 1.0);
 
       monkeyGroup.visible = true;
-      monkeyGroup.scale.setScalar(lerp(0.76, 1.24, easeOutCubic(clamp01(u / 0.75))) * (layout.isPortrait ? 1.04 : 1.0));
-      monkeyGroup.position.set(-0.08, lerp(-0.06, 0.2, u), 0.1);
+      monkeyGroup.scale.setScalar(lerp(1.0, 1.24, easeOutCubic(clamp01(rawU / 0.85))) * (layout.isPortrait ? 1.04 : 1.0));
+      monkeyGroup.position.set(-0.08, lerp(0.02, 0.2, u), 0.1);
       monkeyGroup.rotation.set(0.04, lerp(-0.32, -0.1, u), 0.02);
-      setGroupOpacity(monkeyGroup, easeOutCubic(clamp01(u / 0.35)));
+      monkeyGroup.userData.setFormation(lerp(0.24, 1.0, clamp01(rawU / 0.94)), lerp(0.9, 1.0, rawU));
 
       text2028Mat.uniforms.uOpacity.value = 0;
       hnyMat.uniforms.uOpacity.value = 0;
@@ -1589,7 +1716,7 @@
       monkeyGroup.scale.setScalar(lerp(1.24, layout.monkeyScale, u));
       monkeyGroup.position.set(-0.08, lerp(0.2, layout.monkeyY, u), lerp(0.1, -0.05, u));
       monkeyGroup.rotation.set(0.03, -0.12, 0.01);
-      setGroupOpacity(monkeyGroup, 0.98);
+      monkeyGroup.userData.setFormation(1.0, 0.98);
 
       text2028Mat.uniforms.uOpacity.value = easeOutCubic(clamp01((t - T_S02_END) / 0.65));
       text2028Mat.uniforms.uSweep.value = lerp(-0.3, 1.3, clamp01((t - T_S02_END) / 1.9));
@@ -1623,7 +1750,7 @@
       monkeyGroup.scale.setScalar(layout.monkeyScale + Math.sin(lt * 1.1) * 0.025);
       monkeyGroup.position.set(-0.08 + Math.sin(lt * 0.45) * 0.06, layout.monkeyY + Math.sin(lt * 0.9) * 0.07, -0.05);
       monkeyGroup.rotation.set(0.03, -0.12 + Math.sin(lt * 0.55) * 0.06, Math.sin(lt * 0.4) * 0.02);
-      setGroupOpacity(monkeyGroup, 0.94 + Math.sin(lt * 1.6) * 0.06);
+      monkeyGroup.userData.setFormation(1.0, 0.94 + Math.sin(lt * 1.6) * 0.06);
 
       const sweepCycle = (lt % 4.6) / 2.2;
       text2028Mat.uniforms.uOpacity.value = 1.0;
