@@ -296,7 +296,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.8.0';
+  const APP_VERSION = 'v1.8.1';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — shower220`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -1005,11 +1005,11 @@
     sGroup.rotation.set(tiltVec[0], tiltVec[1], tiltVec[2]);
     for (let f = 0; f < countFibers; f++) {
       const r = radiusBase + (rand() - 0.5) * spreadR;
-      const zOff = (rand() - 0.5) * spreadR * 0.42;
+      const zOff = (rand() - 0.5) * spreadR * 0.56;
       const startAng = rand() * Math.PI * 2;
       const span = Math.PI * (0.9 + rand() * 0.95);
       const pts = [];
-      const waveAmp = 0.05 + rand() * 0.14;
+      const waveAmp = 0.08 + rand() * 0.22;
       const waveFreq = 1 + Math.floor(rand() * 3);
       for (let i = 0; i <= 56; i++) {
         const u = i / 56;
@@ -1017,7 +1017,7 @@
         pts.push(new THREE.Vector3(
           Math.cos(a) * (r + Math.sin(u * Math.PI * waveFreq + f) * waveAmp),
           Math.sin(a) * (r + Math.sin(u * Math.PI * waveFreq + f) * waveAmp),
-          zOff + Math.cos(u * Math.PI * 2 + f * 0.7) * 0.2
+          zOff + Math.cos(u * Math.PI * 2 + f * 0.7) * 0.3
         ));
       }
       const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.0038 + rand() * 0.0085, 6, false);
@@ -1029,8 +1029,8 @@
     const cG = new THREE.Color(0xf5bf5d), cW = new THREE.Color(0xe69546), cB = new THREE.Color(0xffeab8), cI = new THREE.Color(0x88c8ff);
     for (let i = 0; i < particleCount; i++) {
       const a = rand() * Math.PI * 2;
-      const r = radiusBase + (rand() - 0.5) * (spreadR * 1.48);
-      pos.push(Math.cos(a) * r, Math.sin(a) * r, (rand() - 0.5) * (spreadR * 0.72));
+      const r = radiusBase + (rand() - 0.5) * (spreadR * 1.75);
+      pos.push(Math.cos(a) * r, Math.sin(a) * r, (rand() - 0.5) * (spreadR * 0.92));
       const p = rand(), c = p < 0.5 ? cG : p < 0.76 ? cW : p < 0.9 ? cB : cI;
       col.push(c.r, c.g, c.b); sz.push(rand() * 0.12 + 0.02);
     }
@@ -1681,10 +1681,10 @@
   const ringsGroup = new THREE.Group();
   ringsGroup.position.set(0, 0.36, 0);
   ringsGroup.scale.setScalar(0.465);
-  const glassOuter = createGlassTorus(4.75, 0.11, 0, 0, 0, 0xb6d2f5, 0.15);
-  const glassInner = createGlassTorus(4.0, 0.068, 0, 0, 0, 0xf2d9a8, 0.12);
+  const glassOuter = createGlassTorus(5.45, 0.11, 0, 0, 0, 0xb6d2f5, 0.15);
+  const glassInner = createGlassTorus(3.45, 0.068, 0, 0, 0, 0xf2d9a8, 0.12);
   const goldWire = createGoldWireRing(4.36, 0.014, 0, 0, 0);
-  const orbitalStreams = createOrbitalStreams(24, 4.35, 1.12, [0, 0, 0], 2200, 0.44);
+  const orbitalStreams = createOrbitalStreams(30, 4.45, 2.35, [0, 0, 0], 2600, 0.44);
 
   // 倒數進度弧線直接附著於主圓環 goldWire 軌道上（隨主環一起放大旋轉融入！）
   const cdArcGeo = new THREE.TorusGeometry(4.36, 0.044, 12, 160, Math.PI * 2);
