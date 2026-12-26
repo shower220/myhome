@@ -206,7 +206,7 @@
     <span>點擊開啟音效・重啟 2028 倒數</span>
   </button>
 
-  <div id="phaseLabel">2028 • v1.3.1</div>
+  <div id="phaseLabel">2028 • v1.3.2</div>
 
   <div id="hud">
     <button id="btnReplay" class="hud-btn" type="button" aria-label="Reload" title="Reload">
@@ -224,7 +224,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.3.1';
+  const APP_VERSION = 'v1.3.2';
   console.log(`[2028 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -269,15 +269,55 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();
+
+      // 主動態壓縮器（讓煙火宏亮飽滿、厚實震撼而不破音）
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 18;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.01;
+      comp.release.value = 0.25;
+      comp.connect(this.ctx.destination);
+
       this.master = this.ctx.createGain();
       this.master.gain.value = 0.0001;
-      this.master.connect(this.ctx.destination);
+      this.master.connect(comp);
 
-      // 建立白噪音緩衝區供煙火爆裂與噼啪聲使用
-      const len = this.ctx.sampleRate * 2;
-      this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const data = this.noiseBuf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      // 建立 3.5 秒立體聲白噪音緩衝區供高空煙火隆響使用
+      const len = Math.floor(this.ctx.sampleRate * 3.5);
+      this.noiseBuf = this.ctx.createBuffer(2, len, this.ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = this.noiseBuf.getChannelData(ch);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+
+      // 程序化 3.8 秒開闊夜空大空間殘響 (Convolver Reverb)
+      const rvLen = Math.floor(this.ctx.sampleRate * 3.8);
+      const ir = this.ctx.createBuffer(2, rvLen, this.ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        let prev = 0;
+        for (let i = 0; i < rvLen; i++) {
+          const t = i / rvLen;
+          const env = Math.pow(1 - t, 2.6) * (0.6 + 0.4 * Math.exp(-t * 8));
+          const raw = (Math.random() * 2 - 1) * env;
+          // 柔和低通濾波模擬開闊天空空氣吸收高頻
+          prev = prev * 0.72 + raw * 0.28;
+          d[i] = prev;
+        }
+      }
+      this.reverb = this.ctx.createConvolver();
+      this.reverb.buffer = ir;
+      const rvGain = this.ctx.createGain();
+      rvGain.gain.value = 0.65;
+      this.reverb.connect(rvGain);
+      rvGain.connect(this.master);
+
+      // 煙火專用匯流排（同時送往直達聲與巨大夜空殘響）
+      this.fwBus = this.ctx.createGain();
+      this.fwBus.gain.value = 1.0;
+      this.fwBus.connect(this.master);
+      this.fwBus.connect(this.reverb);
 
       // 極柔和午夜星穹氛圍底音（五度長音 Pad）
       this.ambientGain = this.ctx.createGain();
@@ -294,7 +334,7 @@
         osc.frequency.value = freq;
         osc.detune.value = (idx - 1) * 5;
         const g = this.ctx.createGain();
-        g.gain.value = idx === 0 ? 0.1 : 0.035;
+        g.gain.value = idx === 0 ? 0.09 : 0.03;
         osc.connect(g);
         g.connect(this.ambientGain);
         osc.start();
@@ -310,9 +350,9 @@
       this.enabled = flag;
       const now = this.ctx.currentTime;
       this.master.gain.cancelScheduledValues(now);
-      this.master.gain.setTargetAtTime(flag ? 0.65 : 0.0001, now, flag ? 0.08 : 0.05);
+      this.master.gain.setTargetAtTime(flag ? 0.92 : 0.0001, now, flag ? 0.08 : 0.05);
       if (this.ambientGain) {
-        this.ambientGain.gain.setTargetAtTime(flag ? 0.36 : 0.0, now, 0.6);
+        this.ambientGain.gain.setTargetAtTime(flag ? 0.34 : 0.0, now, 0.6);
       }
       return this.enabled;
     }
@@ -416,77 +456,83 @@
       });
     }
 
-    // 物理合成高空大型煙火（柔和升空呼嘯 + 深沉圓潤爆裂 + 寬闊天空低中頻迴響，無鞭炮尖銳噼啪聲）
-    playFirework(volume = 0.24, pan = 0) {
+    // 跨年級高空大玉煙火（雙層超低音胸腔震動 + 立體聲雲層隆響 + 遠距多層迴響 + 大空間殘響，絕非乾扁爆竹聲）
+    playFirework(volume = 0.34, pan = 0) {
       if (!this.enabled || !this.ctx || !this.noiseBuf) return;
       const now = this.ctx.currentTime;
+      const dest = this.fwBus || this.master;
 
       const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
-      const out = panner || this.master;
+      const out = panner || dest;
       if (panner) {
-        panner.pan.value = Math.max(-0.85, Math.min(0.85, pan));
-        panner.connect(this.master);
+        panner.pan.value = Math.max(-0.8, Math.min(0.8, pan));
+        panner.connect(dest);
       }
 
-      // 1. 柔和升空呼嘯（Whoosh）
-      const riseDur = 0.42;
+      // 1. 深遠柔和升空低風聲
+      const riseDur = 0.48;
       const rise = this.ctx.createBufferSource();
       rise.buffer = this.noiseBuf;
       const rFilter = this.ctx.createBiquadFilter();
       rFilter.type = 'bandpass';
-      rFilter.Q.value = 3.2;
-      rFilter.frequency.setValueAtTime(340, now);
-      rFilter.frequency.exponentialRampToValueAtTime(980, now + riseDur);
+      rFilter.Q.value = 1.6;
+      rFilter.frequency.setValueAtTime(220, now);
+      rFilter.frequency.exponentialRampToValueAtTime(620, now + riseDur);
       const rg = this.ctx.createGain();
       rg.gain.setValueAtTime(0.0005, now);
       rg.gain.linearRampToValueAtTime(volume * 0.14, now + riseDur * 0.72);
       rg.gain.exponentialRampToValueAtTime(0.0005, now + riseDur);
       rise.connect(rFilter); rFilter.connect(rg); rg.connect(out);
-      rise.start(now); rise.stop(now + riseDur + 0.04);
+      rise.start(now); rise.stop(now + riseDur + 0.05);
 
-      const tBoom = now + riseDur * 0.88;
+      const tBoom = now + riseDur * 0.85;
 
-      // 2. 深沉寬闊高空共鳴（低音「轟隆」感）
-      const boom = this.ctx.createOscillator();
-      boom.type = 'sine';
-      boom.frequency.setValueAtTime(92 + Math.random() * 14, tBoom);
-      boom.frequency.exponentialRampToValueAtTime(28, tBoom + 0.72);
-      const bg = this.ctx.createGain();
-      bg.gain.setValueAtTime(0.001, tBoom);
-      bg.gain.linearRampToValueAtTime(volume * 0.82, tBoom + 0.035);
-      bg.gain.exponentialRampToValueAtTime(0.0006, tBoom + 0.95);
-      boom.connect(bg); bg.connect(out);
-      boom.start(tBoom); boom.stop(tBoom + 1.0);
+      // 2. 雙層宏亮超低音震動（軟起音避開爆竹「啪」聲，營造渾厚「轟隆——」空氣壓力）
+      [[72, 24, 1.15, 0.95, 0], [116, 36, 0.85, 0.52, 0.028]].forEach(([f0, f1, dur, amp, dly]) => {
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f0 + Math.random() * 6, tBoom + dly);
+        osc.frequency.exponentialRampToValueAtTime(f1, tBoom + dly + dur);
+        const og = this.ctx.createGain();
+        og.gain.setValueAtTime(0.0008, tBoom + dly);
+        og.gain.linearRampToValueAtTime(volume * amp, tBoom + dly + 0.055);
+        og.gain.exponentialRampToValueAtTime(0.0006, tBoom + dly + dur + 0.15);
+        osc.connect(og); og.connect(out);
+        osc.start(tBoom + dly); osc.stop(tBoom + dly + dur + 0.2);
+      });
 
-      // 3. 寬廣低中頻天空迴響尾韻（長尾空氣膨脹聲，徹底濾除高頻鞭炮尖銳噪音）
+      // 3. 超寬立體聲雲層隆響（嚴格壓低高頻至 580Hz → 95Hz，圓潤浩大無爆竹刺耳感）
       const wash = this.ctx.createBufferSource();
       wash.buffer = this.noiseBuf;
       const lp = this.ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.Q.value = 0.7;
-      lp.frequency.setValueAtTime(1150, tBoom);
-      lp.frequency.exponentialRampToValueAtTime(160, tBoom + 2.3);
+      lp.Q.value = 0.65;
+      lp.frequency.setValueAtTime(580, tBoom);
+      lp.frequency.exponentialRampToValueAtTime(95, tBoom + 2.8);
       const wg = this.ctx.createGain();
       wg.gain.setValueAtTime(0.0008, tBoom);
-      wg.gain.linearRampToValueAtTime(volume * 0.56, tBoom + 0.06);
-      wg.gain.exponentialRampToValueAtTime(0.0005, tBoom + 2.45);
+      wg.gain.linearRampToValueAtTime(volume * 0.95, tBoom + 0.085);
+      wg.gain.exponentialRampToValueAtTime(0.0005, tBoom + 3.0);
       wash.connect(lp); lp.connect(wg); wg.connect(out);
-      wash.start(tBoom); wash.stop(tBoom + 2.55);
+      wash.start(tBoom); wash.stop(tBoom + 3.1);
 
-      // 4. 極柔遠距微風尾音（營造高空星雨緩落感）
-      const air = this.ctx.createBufferSource();
-      air.buffer = this.noiseBuf;
-      const bp = this.ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.Q.value = 0.9;
-      bp.frequency.setValueAtTime(620, tBoom + 0.25);
-      bp.frequency.exponentialRampToValueAtTime(240, tBoom + 2.2);
-      const ag = this.ctx.createGain();
-      ag.gain.setValueAtTime(0.0005, tBoom + 0.25);
-      ag.gain.linearRampToValueAtTime(volume * 0.16, tBoom + 0.55);
-      ag.gain.exponentialRampToValueAtTime(0.0004, tBoom + 2.3);
-      air.connect(bp); bp.connect(ag); ag.connect(out);
-      air.start(tBoom + 0.25); air.stop(tBoom + 2.4);
+      // 4. 雙重高樓／遠山延遲立體聲迴響（塑造開闊跨年現場的巨大規模感）
+      [[0.38, 0.42, 340, 82, -pan * 0.65], [0.85, 0.26, 250, 68, pan * 0.85]].forEach(([dly, amp, f0, f1, ePan]) => {
+        const echo = this.ctx.createBufferSource();
+        echo.buffer = this.noiseBuf;
+        const elp = this.ctx.createBiquadFilter();
+        elp.type = 'lowpass';
+        elp.frequency.setValueAtTime(f0, tBoom + dly);
+        elp.frequency.exponentialRampToValueAtTime(f1, tBoom + dly + 1.9);
+        const eg = this.ctx.createGain();
+        eg.gain.setValueAtTime(0.0006, tBoom + dly);
+        eg.gain.linearRampToValueAtTime(volume * amp, tBoom + dly + 0.14);
+        eg.gain.exponentialRampToValueAtTime(0.0004, tBoom + dly + 2.1);
+        const ep = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+        echo.connect(elp); elp.connect(eg);
+        if (ep) { ep.pan.value = ePan; eg.connect(ep); ep.connect(dest); } else { eg.connect(dest); }
+        echo.start(tBoom + dly); echo.stop(tBoom + dly + 2.2);
+      });
     }
   }
   const sfx = new SoundEngine();
@@ -1606,7 +1652,7 @@
     if (t >= T_COUNTDOWN && !triggered.s01) {
       triggered.s01 = true;
       sfx.playSwell(2.1);
-      spawnFirework(0, layout.cdCenterY, -3.8, layout.isPortrait ? 3.2 : 3.6, 0, true, 0.22);
+      spawnFirework(0, layout.cdCenterY, -3.8, layout.isPortrait ? 3.2 : 3.6, 0, true, 0.36);
     }
     if (t >= T_S01_END && !triggered.s02) {
       triggered.s02 = true;
@@ -1615,13 +1661,13 @@
     if (t >= T_S02_END && !triggered.s03) {
       triggered.s03 = true;
       sfx.playRevealChord();
-      spawnFirework(-layout.fwSpreadX, layout.fwBaseY, -5.0, layout.isPortrait ? 2.6 : 3.1, 0, true, 0.24);
-      spawnFirework(layout.fwSpreadX, layout.fwBaseY - 0.05, -4.9, layout.isPortrait ? 2.65 : 3.2, 1, true, 0.22);
+      spawnFirework(-layout.fwSpreadX, layout.fwBaseY, -5.0, layout.isPortrait ? 2.6 : 3.1, 0, true, 0.44);
+      spawnFirework(layout.fwSpreadX, layout.fwBaseY - 0.05, -4.9, layout.isPortrait ? 2.65 : 3.2, 1, true, 0.38);
     }
     if (t >= T_S02_END + 0.7 && !triggered.s03b) {
       triggered.s03b = true;
-      spawnFirework(-layout.fwSpreadX * 0.72, layout.fwBaseY + 0.65, -5.8, layout.isPortrait ? 2.1 : 2.5, 2, true, 0.16);
-      spawnFirework(layout.fwSpreadX * 0.76, layout.fwBaseY + 0.5, -5.6, layout.isPortrait ? 2.15 : 2.5, 3, true, 0.16);
+      spawnFirework(-layout.fwSpreadX * 0.72, layout.fwBaseY + 0.65, -5.8, layout.isPortrait ? 2.1 : 2.5, 2, true, 0.28);
+      spawnFirework(layout.fwSpreadX * 0.76, layout.fwBaseY + 0.5, -5.6, layout.isPortrait ? 2.15 : 2.5, 3, true, 0.26);
     }
 
     // ========== 全程唯一連續的主角圓環：永遠可見、連續變形 ==========
@@ -1787,7 +1833,7 @@
         const side = Math.random() > 0.5 ? 1 : -1;
         const fx = layout.isPortrait ? side * (1.5 + Math.random() * 1.35) : side * (3.8 + Math.random() * 1.8);
         const fy = layout.isPortrait ? (2.5 + Math.random() * 1.8) : (1.4 + Math.random() * 1.2);
-        spawnFirework(fx, fy, -5.0 - Math.random() * 1.2, layout.isPortrait ? 2.1 + Math.random() * 0.6 : 2.4 + Math.random() * 0.8, null, true, 0.14);
+        spawnFirework(fx, fy, -5.0 - Math.random() * 1.2, layout.isPortrait ? 2.1 + Math.random() * 0.6 : 2.4 + Math.random() * 0.8, null, true, 0.28);
         loopFwTimer = 2.2 + Math.random() * 1.6;
       }
 
