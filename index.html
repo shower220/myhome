@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-SCTR29KFLX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-SCTR29KFLX');
+  </script>
   <title>HAPPY NEW YEAR 2027</title>
   <meta name="description" content="歲末迎新，小雨謹祝您新年快樂、萬事勝意！" />
   <meta property="og:type" content="website" />
@@ -296,7 +304,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.9.7';
+  const APP_VERSION = 'v1.10.0';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -2547,6 +2555,12 @@
   const btnStart = document.getElementById('btnStart');
 
   btnStart.addEventListener('click', async () => {
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'start_animation', {
+        event_category: 'engagement',
+        event_label: 'entry_start_button'
+      });
+    }
     // 必須於同步點擊手勢內同時呼叫音效解鎖、MP3 預解鎖與 iOS 陀螺儀權限請求
     const audioTask = sfx.setEnabled(true);
     sfx.unlockBgm();
@@ -2563,6 +2577,12 @@
     if (!started) {
       btnStart.click();
       return;
+    }
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'replay_animation', {
+        event_category: 'engagement',
+        event_label: 'bottom_replay_icon'
+      });
     }
     // Reload 時同步確保 AudioContext 與 MP3 皆維持解鎖，並即時播放第一聲倒數 5
     sfx.setEnabled(true);
