@@ -296,7 +296,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.9.2';
+  const APP_VERSION = 'v1.9.3';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — shower220`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -1792,11 +1792,11 @@
         }
         group.visible = true;
 
-        const cycleDur = 5.0;      // 每句總週期 5.0 秒
-        const formEnd = 0.98;      // 0.00 -> 0.98s：由四散星塵分層螺旋凝聚成句（比照羊頭圖騰形成）
+        const cycleDur = 5.15;     // 每句總週期 5.15 秒
+        const formEnd = 0.98;      // 0.00 -> 0.98s：粒子自透明浮現並螺旋凝聚成句
         const holdEnd = 3.88;      // 0.98 -> 3.88s：清晰展示閱讀（2.90s）
-        const explodeEnd = 4.78;   // 3.88 -> 4.78s：像爆炸一樣從 8 個字位置立體四散爆開
-        // 4.78 -> 5.00s：星塵於整排字空間中飄散，無縫切換下一句再次凝聚
+        const explodeEnd = 4.78;   // 3.88 -> 4.78s：像爆炸般四散並平滑淡出至完全消失
+        // 4.78 -> 5.15s：乾淨留白，下一句開始凝聚時粒子再重新浮現
 
         const step = Math.floor(localT / cycleDur);
         const phase = localT - step * cycleDur;
@@ -1812,10 +1812,11 @@
         pMat.uniforms.uDrift.value = lt * 1.1;
 
         if (phase < formEnd) {
-          // 凝聚成型：滿版四散星塵 → 文字筆畫
+          // 凝聚成型：粒子先從透明淡入出現，再邊螺旋凝聚成文字筆畫邊收斂微光
           const u = phase / formEnd;
+          const appear = smoothstep(0.0, 0.24, u);
           pMat.uniforms.uForm.value = easeOutCubic(u);
-          pMat.uniforms.uAlpha.value = masterFade * lerp(0.98, 0.2, smoothstep(0.55, 1.0, u));
+          pMat.uniforms.uAlpha.value = masterFade * appear * lerp(0.98, 0.2, smoothstep(0.55, 1.0, u));
           textMat.opacity = masterFade * smoothstep(0.48, 0.96, u);
         } else if (phase < holdEnd) {
           // 清晰停留閱讀，保留些微呼吸星光
@@ -1823,15 +1824,17 @@
           pMat.uniforms.uAlpha.value = masterFade * (0.14 + Math.sin(lt * 2.2) * 0.05);
           textMat.opacity = masterFade;
         } else if (phase < explodeEnd) {
-          // 爆炸四散：從 8 個字各自向外立體炸開
+          // 爆炸四散並於後半段平滑淡出至完全消失不見
           const u = (phase - holdEnd) / (explodeEnd - holdEnd);
+          const fadeInBurst = lerp(0.32, 0.98, smoothstep(0.0, 0.22, u));
+          const fadeOutEnd = 1.0 - smoothstep(0.42, 1.0, u);
           pMat.uniforms.uForm.value = 1.0 - easeOutCubic(u);
-          pMat.uniforms.uAlpha.value = masterFade * lerp(0.32, 0.98, smoothstep(0.0, 0.25, u));
+          pMat.uniforms.uAlpha.value = masterFade * fadeInBurst * fadeOutEnd;
           textMat.opacity = masterFade * (1.0 - smoothstep(0.0, 0.32, u));
         } else {
-          // 四散懸浮微光，無縫接續下一句再次凝聚
+          // 粒子完全消失留白，等待下一句匯聚時再重新出現
           pMat.uniforms.uForm.value = 0.0;
-          pMat.uniforms.uAlpha.value = masterFade * 0.92;
+          pMat.uniforms.uAlpha.value = 0.0;
           textMat.opacity = 0.0;
         }
       }
