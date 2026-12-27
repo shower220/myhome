@@ -304,7 +304,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.13.1';
+  const APP_VERSION = 'v1.14.0';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -425,6 +425,10 @@
       this.bgmUnlocked = false;
       this.musicRunning = false;
       this.bgmFadeTimer = null;
+      this.bgmLoopCount = 0;
+      this.bgmLastTime = 0;
+      this.bgmDucked = false;
+      this.bgmLoopBound = false;
 
       // 極柔和午夜星穹氛圍底音（五度長音 Pad）
       this.ambientGain = this.ctx.createGain();
@@ -708,6 +712,26 @@
       if (!el) return;
       this.bgmEl = el;
       this.musicRunning = true;
+      this.bgmLoopCount = 0;
+      this.bgmLastTime = 0;
+      this.bgmDucked = false;
+      if (!this.bgmLoopBound) {
+        this.bgmLoopBound = true;
+        el.addEventListener('timeupdate', () => {
+          if (!this.musicRunning || !this.bgmEl) return;
+          const cur = this.bgmEl.currentTime;
+          // loop 屬性不會觸發 ended，改偵測時間軸由尾端跳回開頭計算循環次數
+          if (cur + 1.5 < this.bgmLastTime) {
+            this.bgmLoopCount++;
+            if (this.bgmLoopCount >= 15 && !this.bgmDucked) {
+              this.bgmDucked = true;
+              console.log('[BGM] 已重複播放 15 次，音量平滑降至 1/3');
+              this.duckCelebrationMusic();
+            }
+          }
+          this.bgmLastTime = cur;
+        });
+      }
 
       if (this.bgmFadeTimer) {
         clearInterval(this.bgmFadeTimer);
@@ -748,8 +772,43 @@
       }
     }
 
+    duckCelebrationMusic() {
+      if (this.bgmFadeTimer) {
+        clearInterval(this.bgmFadeTimer);
+        this.bgmFadeTimer = null;
+      }
+      if (this.bgmUseWebAudio && this.bgmGain && this.ctx) {
+        const now = this.ctx.currentTime;
+        const curVal = Math.max(0.0001, this.bgmGain.gain.value);
+        this.bgmGain.gain.cancelScheduledValues(now);
+        this.bgmGain.gain.setValueAtTime(curVal, now);
+        this.bgmGain.gain.linearRampToValueAtTime(0.85 / 3, now + 2.5);
+      } else if (this.bgmEl) {
+        const startVol = this.bgmEl.volume;
+        const targetVol = 0.82 / 3;
+        const fadeMs = 2500;
+        const startedAt = performance.now();
+        this.bgmFadeTimer = setInterval(() => {
+          if (!this.musicRunning || !this.bgmEl) {
+            clearInterval(this.bgmFadeTimer);
+            this.bgmFadeTimer = null;
+            return;
+          }
+          const u = Math.min(1, (performance.now() - startedAt) / fadeMs);
+          this.bgmEl.volume = startVol + (targetVol - startVol) * u;
+          if (u >= 1) {
+            clearInterval(this.bgmFadeTimer);
+            this.bgmFadeTimer = null;
+          }
+        }, 50);
+      }
+    }
+
     stopCelebrationMusic() {
       this.musicRunning = false;
+      this.bgmLoopCount = 0;
+      this.bgmLastTime = 0;
+      this.bgmDucked = false;
       if (this.bgmFadeTimer) {
         clearInterval(this.bgmFadeTimer);
         this.bgmFadeTimer = null;
