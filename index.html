@@ -296,7 +296,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.9.0';
+  const APP_VERSION = 'v1.9.1';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — shower220`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -1591,10 +1591,22 @@
   ];
 
   function createBlessingCarouselMesh(phrases) {
-    const textures = phrases.map((text) => {
-      const c = document.createElement('canvas'); c.width = 2048; c.height = 280;
+    const planeW = 5.6, planeH = 0.76;
+    const cw = 2048, ch = 280;
+    const PARTICLE_COUNT = 1800;
+    const smoothstep = (e0, e1, x) => {
+      const k = clamp01((x - e0) / (e1 - e0));
+      return k * k * (3 - 2 * k);
+    };
+
+    // 同時產生高解析清晰文字貼圖與對應筆畫的 3D 粒子座標陣列
+    const textures = [];
+    const phrasePoints = [];
+
+    for (const text of phrases) {
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
       const ctx = c.getContext('2d');
-      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.clearRect(0, 0, cw, ch);
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = '500 94px "PingFang TC", "Noto Sans TC", "Heiti TC", "Microsoft JhengHei", sans-serif';
       ctx.shadowColor = 'rgba(245, 198, 108, 0.65)'; ctx.shadowBlur = 18;
@@ -1602,27 +1614,148 @@
       // 手動逐字計算字距，確保 iOS Safari 與桌機字距一致且居中不裁切
       const chars = Array.from(text);
       const spacing = 22;
-      const widths = chars.map((ch) => ctx.measureText(ch).width);
+      const widths = chars.map((chItem) => ctx.measureText(chItem).width);
       const totalW = widths.reduce((a, b) => a + b, 0) + spacing * Math.max(0, chars.length - 1);
-      let cursorX = (c.width - totalW) / 2;
+      let cursorX = (cw - totalW) / 2;
       for (let i = 0; i < chars.length; i++) {
-        ctx.fillText(chars[i], cursorX + widths[i] / 2, c.height / 2);
+        ctx.fillText(chars[i], cursorX + widths[i] / 2, ch / 2);
         cursorX += widths[i] + spacing;
       }
+
+      // 採樣文字筆畫像素，映射到與 plane 相同的區域座標
+      const img = ctx.getImageData(0, 0, cw, ch).data;
+      const samples = [];
+      for (let y = 16; y < ch - 16; y += 4) {
+        for (let x = 24; x < cw - 24; x += 5) {
+          if (img[(y * cw + x) * 4 + 3] > 140) {
+            samples.push([
+              (x / cw - 0.5) * planeW,
+              (0.5 - y / ch) * planeH,
+              (rand() - 0.5) * 0.08
+            ]);
+          }
+        }
+      }
+      const arr = new Float32Array(PARTICLE_COUNT * 3);
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const pt = samples.length > 0 ? samples[Math.floor(rand() * samples.length)] : [0, 0, 0];
+        arr[i * 3] = pt[0] + (rand() - 0.5) * 0.03;
+        arr[i * 3 + 1] = pt[1] + (rand() - 0.5) * 0.03;
+        arr[i * 3 + 2] = pt[2];
+      }
+      phrasePoints.push(arr);
+
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-      return tex;
-    });
+      textures.push(tex);
+    }
 
-    const mat = new THREE.ShaderMaterial({
+    const group = new THREE.Group();
+
+    // 1. 清晰文字展示層
+    const textMat = new THREE.MeshBasicMaterial({
+      map: textures[0],
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
+    });
+    const textMesh = new THREE.Mesh(new THREE.PlaneGeometry(planeW, planeH), textMat);
+    textMesh.renderOrder = 2;
+    group.add(textMesh);
+
+    // 2. 粒子匯聚／散開層（GPU ShaderMaterial，零 CPU 每幀負擔）
+    const pGeo = new THREE.BufferGeometry();
+    const posAttr = new THREE.BufferAttribute(new Float32Array(phrasePoints[0]), 3);
+    pGeo.setAttribute('position', posAttr);
+
+    const delays = new Float32Array(PARTICLE_COUNT);
+    const swirls = new Float32Array(PARTICLE_COUNT);
+    const sizes = new Float32Array(PARTICLE_COUNT);
+    const colors = new Float32Array(PARTICLE_COUNT * 3);
+    const cGold = new THREE.Color(0xffcf70), cBright = new THREE.Color(0xfff5dc), cAmber = new THREE.Color(0xe69042);
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      delays[i] = rand() * 0.28;
+      swirls[i] = (rand() * 2 - 1) * 1.9;
+      sizes[i] = rand() * 0.085 + 0.025;
+      const r = rand(), c = r < 0.48 ? cGold : r < 0.8 ? cBright : cAmber;
+      colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+    }
+    pGeo.setAttribute('aDelay', new THREE.BufferAttribute(delays, 1));
+    pGeo.setAttribute('aSwirl', new THREE.BufferAttribute(swirls, 1));
+    pGeo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    pGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const pMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexColors: true,
       uniforms: {
-        uMap: { value: textures[0] },
-        uOpacity: { value: 0.0 },
-        uReveal: { value: 0.0 },   // 0 -> 1：散光由左向右掃過後文字浮現
-        uDismiss: { value: 0.0 },  // 0 -> 1：退場散光由左向右掃過後文字消散
-        uTime: { value: 0.0 }
+        uSpread: { value: 0.0 },      // 0 = 全部匯聚在中央光核，1 = 完整散開至文字筆畫
+        uAlpha: { value: 0.0 },
+        uBurst: { value: 0.0 }        // 運動途中的額外螺旋擴散弧度
+      },
+      vertexShader: `
+        attribute float aDelay;
+        attribute float aSwirl;
+        attribute float aSize;
+        varying vec3 vColor;
+        varying float vGlow;
+        uniform float uSpread;
+        uniform float uBurst;
+        void main() {
+          vColor = color;
+          float span = max(0.35, 1.0 - aDelay);
+          float lp = clamp((uSpread - aDelay) / span, 0.0, 1.0);
+          float eased = 1.0 - pow(1.0 - lp, 3.0);
+          float arc = sin(eased * 3.14159265);
+
+          // 由中央能量核螺旋弧線散開（或從文字螺旋匯聚回中央）
+          vec3 corePos = vec3(
+            cos(aSwirl * 3.1) * 0.08 * (1.0 - arc * 0.5),
+            sin(aSwirl * 2.7) * 0.05 * (1.0 - arc * 0.5),
+            0.12
+          );
+          vec3 p = mix(corePos, position, eased);
+          float swirlAng = arc * aSwirl * 0.85 * uBurst;
+          float ca = cos(swirlAng), sa = sin(swirlAng);
+          vec2 rot = mat2(ca, -sa, sa, ca) * vec2(p.x * 0.25, p.y);
+          p.x = mix(p.x, p.x * 0.92 + rot.x * 0.45, arc * uBurst);
+          p.y = p.y + sin(aSwirl * 2.3 + eased * 4.5) * 0.38 * arc * uBurst;
+          p.z += arc * (0.45 + abs(aSwirl) * 0.32) * uBurst;
+
+          vGlow = mix(1.35, 0.85, eased) + arc * 0.55;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_PointSize = clamp((aSize * vGlow * 235.0) / max(1.0, -mv.z), 1.4, 38.0);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vGlow;
+        uniform float uAlpha;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float d = length(uv) * 2.0;
+          if (d > 1.0) discard;
+          float core = exp(-d * d * 5.2);
+          float halo = exp(-d * d * 1.9) * 0.48;
+          gl_FragColor = vec4(vColor * (1.0 + core * 0.6), (core + halo) * uAlpha);
+        }
+      `
+    });
+    const particles = new THREE.Points(pGeo, pMat);
+    particles.renderOrder = 3;
+    group.add(particles);
+
+    // 3. 中央匯聚能量光核（在粒子收束到中心時亮起脈衝，隨後爆散出下一句）
+    const coreMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uIntensity: { value: 0.0 }
       },
       vertexShader: `
         varying vec2 vUv;
@@ -1632,66 +1765,45 @@
         }
       `,
       fragmentShader: `
-        uniform sampler2D uMap;
-        uniform float uOpacity;
-        uniform float uReveal;
-        uniform float uDismiss;
-        uniform float uTime;
+        uniform float uIntensity;
         varying vec2 vUv;
         void main() {
-          if (uOpacity <= 0.002) discard;
-
-          // 揭幕散光波前（掃過後文字才清晰浮現）
-          float revHead = mix(-0.18, 1.24, uReveal);
-          float revMask = smoothstep(revHead + 0.03, revHead - 0.16, vUv.x);
-          float revBeam = exp(-pow((vUv.x - revHead) * 10.5, 2.0)) * sin(clamp(uReveal, 0.0, 1.0) * 3.14159265);
-          float revHalo = exp(-pow((vUv.x - revHead) * 4.2, 2.0)) * sin(clamp(uReveal, 0.0, 1.0) * 3.14159265);
-
-          // 退場散光波前（掃過後舊文字霧化消散）
-          float disHead = mix(-0.18, 1.24, uDismiss);
-          float disKeep = uDismiss <= 0.001 ? 1.0 : smoothstep(disHead - 0.14, disHead + 0.04, vUv.x);
-          float disBeam = uDismiss <= 0.001 ? 0.0 : exp(-pow((vUv.x - disHead) * 10.5, 2.0)) * sin(clamp(uDismiss, 0.0, 1.0) * 3.14159265);
-          float disHalo = uDismiss <= 0.001 ? 0.0 : exp(-pow((vUv.x - disHead) * 4.2, 2.0)) * sin(clamp(uDismiss, 0.0, 1.0) * 3.14159265);
-
-          float textMask = revMask * disKeep;
-          vec4 tex = texture2D(uMap, vUv);
-
-          // 散光光束本身的柔焦星光（即使在無字處也能看見一道優雅香檳金散光劃過）
-          float vertSoft = exp(-pow((vUv.y - 0.5) * 4.0, 2.0));
-          float beamGlow = (revBeam * 0.9 + disBeam * 0.78) * vertSoft;
-          float wideGlow = (revHalo * 0.42 + disHalo * 0.36) * exp(-pow((vUv.y - 0.5) * 2.5, 2.0));
-
-          vec3 textCol = tex.rgb * (1.0 + (revBeam + disBeam) * 1.15);
-          vec3 glowCol = vec3(1.0, 0.89, 0.66) * (beamGlow + wideGlow);
-
-          float textAlpha = tex.a * textMask;
-          float outAlpha = clamp(textAlpha + (beamGlow * 0.85 + wideGlow * 0.48), 0.0, 1.0) * uOpacity;
-          if (outAlpha <= 0.002) discard;
-
-          vec3 finalCol = textCol * textAlpha + glowCol;
-          gl_FragColor = vec4(finalCol / max(0.001, clamp(textAlpha + beamGlow * 0.85 + wideGlow * 0.48, 0.0, 1.0)), outAlpha);
+          vec2 d = (vUv - 0.5) * 2.0;
+          float r = length(d);
+          if (r > 1.0) discard;
+          float core = exp(-r * r * 16.0);
+          float halo = exp(-r * r * 3.8) * 0.52;
+          float rays = exp(-abs(d.y) * 14.0) * exp(-r * 2.6) * 0.45;
+          vec3 col = mix(vec3(1.0, 0.78, 0.42), vec3(1.0, 0.97, 0.88), core);
+          gl_FragColor = vec4(col, (core + halo + rays) * uIntensity);
         }
       `
     });
+    const coreStar = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.95), coreMat);
+    coreStar.position.set(0, 0, 0.14);
+    coreStar.renderOrder = 4;
+    group.add(coreStar);
 
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 0.76), mat);
     let startIdx = Math.floor(Math.random() * phrases.length);
     let currentIdx = -1;
 
-    mesh.userData = {
+    group.userData = {
       pickRandomStart() {
         startIdx = Math.floor(Math.random() * phrases.length);
         currentIdx = -1;
-        mat.uniforms.uMap.value = textures[startIdx];
-        mat.uniforms.uOpacity.value = 0;
-        mat.uniforms.uReveal.value = 0;
-        mat.uniforms.uDismiss.value = 0;
+        textMat.map = textures[startIdx];
+        textMat.opacity = 0;
+        posAttr.array.set(phrasePoints[startIdx]);
+        posAttr.needsUpdate = true;
+        pMat.uniforms.uSpread.value = 0;
+        pMat.uniforms.uAlpha.value = 0;
+        coreMat.uniforms.uIntensity.value = 0;
       },
       hide() {
-        mat.uniforms.uOpacity.value = 0;
-        mat.uniforms.uReveal.value = 0;
-        mat.uniforms.uDismiss.value = 0;
-        mesh.visible = false;
+        textMat.opacity = 0;
+        pMat.uniforms.uAlpha.value = 0;
+        coreMat.uniforms.uIntensity.value = 0;
+        group.visible = false;
       },
       updateCarousel(lt) {
         const localT = lt - 0.25;
@@ -1699,28 +1811,63 @@
           this.hide();
           return;
         }
-        mesh.visible = true;
-        const cycleDur = 4.6;      // 每句總週期 4.6 秒
-        const revealDur = 0.82;    // 散光由左至右掃過揭幕
-        const dismissStart = 3.92; // 最後 0.68 秒散光掃過退場
-        const dismissDur = cycleDur - dismissStart;
+        group.visible = true;
+
+        const cycleDur = 5.0;      // 每句總週期 5.0 秒
+        const spreadEnd = 0.92;    // 0.00 -> 0.92s：由中央光核散開凝聚成句
+        const holdEnd = 3.85;      // 0.92 -> 3.85s：清晰展示閱讀（2.93s）
+        const gatherEnd = 4.65;    // 3.85 -> 4.65s：粒子化螺旋匯聚回中央光核
+        // 4.65 -> 5.00s：中央光核蓄力脈動，隨後無縫爆散成下一句！
 
         const step = Math.floor(localT / cycleDur);
         const phase = localT - step * cycleDur;
         const idx = (startIdx + step) % phrases.length;
         if (idx !== currentIdx) {
           currentIdx = idx;
-          mat.uniforms.uMap.value = textures[idx];
+          textMat.map = textures[idx];
+          posAttr.array.set(phrasePoints[idx]);
+          posAttr.needsUpdate = true;
         }
 
-        mat.uniforms.uOpacity.value = easeOutCubic(clamp01(localT / 0.35));
-        mat.uniforms.uReveal.value = easeInOutCubic(clamp01(phase / revealDur));
-        mat.uniforms.uDismiss.value = phase >= dismissStart ? easeInOutCubic(clamp01((phase - dismissStart) / dismissDur)) : 0.0;
-        mat.uniforms.uTime.value = lt;
+        const masterFade = easeOutCubic(clamp01(localT / 0.35));
+
+        if (phase < spreadEnd) {
+          // 散開成型：中央 → 文字筆畫
+          const u = phase / spreadEnd;
+          pMat.uniforms.uSpread.value = easeOutCubic(u);
+          pMat.uniforms.uBurst.value = 1.0;
+          pMat.uniforms.uAlpha.value = masterFade * lerp(1.0, 0.22, smoothstep(0.5, 1.0, u));
+          textMat.opacity = masterFade * smoothstep(0.46, 0.96, u);
+          coreMat.uniforms.uIntensity.value = masterFade * Math.pow(1.0 - clamp01(u / 0.55), 1.8) * 1.15;
+        } else if (phase < holdEnd) {
+          // 清晰停留閱讀，保留些微呼吸星光
+          pMat.uniforms.uSpread.value = 1.0;
+          pMat.uniforms.uBurst.value = 0.0;
+          pMat.uniforms.uAlpha.value = masterFade * (0.14 + Math.sin(lt * 2.2) * 0.05);
+          textMat.opacity = masterFade;
+          coreMat.uniforms.uIntensity.value = 0.0;
+        } else if (phase < gatherEnd) {
+          // 匯聚收束：文字筆畫 → 中央光核
+          const u = (phase - holdEnd) / (gatherEnd - holdEnd);
+          pMat.uniforms.uSpread.value = 1.0 - easeInOutCubic(u);
+          pMat.uniforms.uBurst.value = 1.0;
+          pMat.uniforms.uAlpha.value = masterFade * lerp(0.28, 1.0, smoothstep(0.0, 0.35, u));
+          textMat.opacity = masterFade * (1.0 - smoothstep(0.0, 0.42, u));
+          coreMat.uniforms.uIntensity.value = masterFade * smoothstep(0.45, 1.0, u) * 1.05;
+        } else {
+          // 中央光核蓄力脈動，準備綻放下一句
+          const u = (phase - gatherEnd) / (cycleDur - gatherEnd);
+          const pulse = 0.95 + Math.sin(u * Math.PI) * 0.55;
+          pMat.uniforms.uSpread.value = 0.0;
+          pMat.uniforms.uBurst.value = 0.5;
+          pMat.uniforms.uAlpha.value = masterFade * 0.92;
+          textMat.opacity = 0.0;
+          coreMat.uniforms.uIntensity.value = masterFade * pulse;
+        }
       }
     };
-    mesh.userData.pickRandomStart();
-    return mesh;
+    group.userData.pickRandomStart();
+    return group;
   }
 
   // ==================== 5 秒粒子倒數數字採樣（以實際墨水邊界框 100% 精準置中） ====================
