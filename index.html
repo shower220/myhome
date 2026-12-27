@@ -304,7 +304,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.11.2';
+  const APP_VERSION = 'v1.12.0';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -1132,60 +1132,15 @@
     addCurveCloud([[-0.24, 0.36, 0.04], [0.0, 0.44, 0.28], [0.24, 0.36, 0.04]], 220, 0.05, 2, 0.0078, 0.02, 0.14);
     addCurveCloud([[0.0, 0.42, 0.32], [0.0, 0.12, 0.46], [0.0, -0.22, 0.56], [0.0, -0.48, 0.62]], 260, 0.042, 1, 0.0068, 0.05, 0.2);
 
-    // 細緻鼻孔與微笑吻部（柔和上揚的可愛羊嘴）
-    const muzzleL = [[0.0, -0.45, 0.62], [-0.075, -0.52, 0.54], [-0.115, -0.49, 0.48]];
-    addCurveCloud(muzzleL, 95, 0.022, 1, 0.0055, 0.12, 0.22);
-    addCurveCloud(mirrorPts(muzzleL), 95, 0.022, 1, 0.0055, 0.12, 0.22);
+    // 細緻鼻孔與微笑吻部（立體前凸羊嘴特徵）
+    const muzzleL = [[0.0, -0.48, 0.62], [-0.09, -0.53, 0.52], [-0.06, -0.6, 0.46]];
+    addCurveCloud(muzzleL, 90, 0.024, 1, 0.0055, 0.12, 0.22);
+    addCurveCloud(mirrorPts(muzzleL), 90, 0.024, 1, 0.0055, 0.12, 0.22);
 
-    // 可愛版水汪汪大眼睛（圓潤大眼眶光絲 + 上翹睫毛弧線 + 雙層星芒瞳孔反光）
-    for (const sign of [-1, 1]) {
-      const ecx = sign * 0.165, ecy = 0.02, ecz = 0.34;
-      const rx = 0.086, ry = 0.104;
-      const eyeZ = (dx) => ecz - Math.abs(dx) * 0.45;
-
-      // 圓潤大眼眶外環（18 點閉合曲線）
-      const ringPts = [];
-      for (let s = 0; s <= 18; s++) {
-        const a = (s / 18) * Math.PI * 2;
-        const dx = Math.cos(a) * rx;
-        const dy = Math.sin(a) * ry;
-        ringPts.push([ecx + dx, ecy + dy, eyeZ(dx)]);
-      }
-      addCurveCloud(ringPts, 110, 0.016, 1, 0.0058, 0.07, 0.18);
-
-      // 微微上翹的可愛上眼瞼線（靈動有神）
-      const lidPts = [
-        [ecx - sign * rx * 0.72, ecy + ry * 0.72, eyeZ(-sign * rx * 0.72) + 0.015],
-        [ecx, ecy + ry * 1.12, ecz + 0.03],
-        [ecx + sign * rx * 1.12, ecy + ry * 0.68, eyeZ(sign * rx * 1.12) + 0.005]
-      ];
-      addCurveCloud(lidPts, 55, 0.016, 1, 0.0064, 0.08, 0.19);
-
-      // 瞳孔柔光星粉填充
-      for (let i = 0; i < 65; i++) {
-        const rr = Math.sqrt(rand()) * 0.76;
-        const ang = rand() * Math.PI * 2;
-        const dx = Math.cos(ang) * rx * rr;
-        const dy = Math.sin(ang) * ry * rr;
-        pushRamPt(ecx + dx, ecy + dy, eyeZ(dx) + 0.015, rand() < 0.55 ? cGold : cAmber, rand() * 0.044 + 0.018, 0.09 + rand() * 0.08);
-      }
-
-      // 主高光星芒（左上水汪汪大亮點）
-      for (let i = 0; i < 18; i++) {
-        const rr = rand() * 0.024, ang = rand() * Math.PI * 2;
-        const hx = ecx - rx * 0.28 + Math.cos(ang) * rr;
-        const hy = ecy + ry * 0.34 + Math.sin(ang) * rr;
-        pushRamPt(hx, hy, eyeZ(hx - ecx) + 0.045, cBright, rand() * 0.072 + 0.042, 0.11);
-      }
-
-      // 副高光微星芒（右下小反光點）
-      for (let i = 0; i < 8; i++) {
-        const rr = rand() * 0.014, ang = rand() * Math.PI * 2;
-        const hx = ecx + rx * 0.28 + Math.cos(ang) * rr;
-        const hy = ecy - ry * 0.28 + Math.sin(ang) * rr;
-        pushRamPt(hx, hy, eyeZ(hx - ecx) + 0.042, cBright, rand() * 0.042 + 0.026, 0.13);
-      }
-    }
+    // 沉穩銳利的羊眼眉骨線（由鼻樑往兩側斜後收束）
+    const eyeL = [[-0.14, 0.08, 0.34], [-0.24, 0.06, 0.2], [-0.31, 0.02, 0.02]];
+    addCurveCloud(eyeL, 120, 0.028, 1, 0.0065, 0.08, 0.18);
+    addCurveCloud(mirrorPts(eyeL), 120, 0.028, 1, 0.0065, 0.08, 0.18);
 
     // 額心微光星芒（精品徽章焦點，立於額頭最前端）
     for (let i = 0; i < 110; i++) {
@@ -1210,33 +1165,30 @@
       pushRamPt(x, y, z, cc, rand() * 0.052 + 0.016, lerp(0.14, 0.32, (0.36 - y) / 0.92));
     }
 
-    // ========== 第 3 波（壓軸主角 delay 0.24–0.56）：氣勢磅礡的左右對稱「3D 雙盤螺旋羊角」！ ==========
-    // 由額角先向後大弧度盤繞至腦後（-0.56），再向前下方盤旋突出角尖（+0.44），轉頭時立體感極強
+    // ========== 第 3 波（壓軸主角 delay 0.24–0.56）：台灣長鬃山羊「挺拔單弧微彎後仰尖角」！ ==========
+    // 由額頂成對向上微張、順著優雅弧線向後仰彎收尖（基部 Z +0.18 -> 角尖 Z -0.58），左右轉頭立體感鮮明
     const hornL = [
-      [-0.14, 0.4, 0.18],
-      [-0.38, 0.68, -0.16],
-      [-0.82, 0.82, -0.46],
-      [-1.18, 0.56, -0.56],
-      [-1.28, 0.14, -0.32],
-      [-1.12, -0.26, 0.08],
-      [-0.82, -0.38, 0.38],
-      [-0.66, -0.14, 0.46],
-      [-0.78, 0.08, 0.34],
-      [-0.92, 0.02, 0.24]
+      [-0.14, 0.38, 0.18],
+      [-0.22, 0.56, 0.04],
+      [-0.32, 0.76, -0.14],
+      [-0.43, 0.94, -0.32],
+      [-0.55, 1.07, -0.46],
+      [-0.68, 1.13, -0.55],
+      [-0.81, 1.11, -0.58]
     ];
-    addCurveCloud(hornL, 1250, 0.115, 4, 0.0092, 0.24, 0.56, true);
-    addCurveCloud(mirrorPts(hornL), 1250, 0.115, 4, 0.0092, 0.24, 0.56, true);
+    addCurveCloud(hornL, 1180, 0.098, 4, 0.0088, 0.24, 0.56, true);
+    addCurveCloud(mirrorPts(hornL), 1180, 0.098, 4, 0.0088, 0.24, 0.56, true);
 
-    // 雙角下方對稱角節環狀微光點綴（讓「羊角盤旋感」一眼驚豔！）
+    // 台灣長鬃山羊招牌細緻橫向角節環紋（基部密而明顯，往尖端漸細平滑）
     for (const sign of [-1, 1]) {
       const curve = new THREE.CatmullRomCurve3(hornL.map(([x, y, z]) => new THREE.Vector3(x * sign, y, z)));
-      for (let k = 1; k <= 7; k++) {
-        const u = k * 0.11;
+      for (let k = 1; k <= 8; k++) {
+        const u = k * 0.075; // 集中於前中段角基部，展現山羊角真實環節紋理
         const pt = curve.getPoint(u);
-        for (let m = 0; m < 18; m++) {
-          const a = (m / 18) * Math.PI * 2;
-          const rr = 0.11 * (1.1 - u * 0.65);
-          pushRamPt(pt.x + Math.cos(a) * rr * 0.65, pt.y + Math.sin(a) * rr * 0.85, pt.z + Math.cos(a) * rr * 0.5, cBright, rand() * 0.055 + 0.02, lerp(0.28, 0.54, u));
+        for (let m = 0; m < 16; m++) {
+          const a = (m / 16) * Math.PI * 2;
+          const rr = 0.092 * (1.08 - u * 0.85);
+          pushRamPt(pt.x + Math.cos(a) * rr * 0.78, pt.y + Math.sin(a) * rr * 0.65, pt.z + Math.cos(a) * rr * 0.55, cBright, rand() * 0.048 + 0.018, lerp(0.28, 0.52, u));
         }
       }
     }
