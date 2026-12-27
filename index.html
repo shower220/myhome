@@ -304,7 +304,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.12.2';
+  const APP_VERSION = 'v1.12.3';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — www.shower.tw`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -1172,30 +1172,31 @@
       pushRamPt(x, y, z, cc, rand() * 0.052 + 0.016, lerp(0.14, 0.32, (0.34 - y) / 0.84));
     }
 
-    // ========== 第 3 波（壓軸主角 delay 0.24–0.56）：台灣長鬃山羊「挺拔單弧微彎後仰尖角」！ ==========
-    // 由額頂成對向上微張、順著優雅弧線向後仰彎收尖（基部 Z +0.18 -> 角尖 Z -0.58），左右轉頭立體感鮮明
+    // ========== 第 3 波（壓軸主角 delay 0.24–0.56）：參考實拍之「厚實寬弧 C 型彎角」！ ==========
+    // 基部厚實由額頂斜上揚起，頂部大幅度橫向圓潤拱開，順著流暢新月弧度向下微內勾收尖
     const hornL = [
-      [-0.14, 0.36, 0.18],
-      [-0.22, 0.54, 0.04],
-      [-0.32, 0.74, -0.14],
-      [-0.43, 0.92, -0.32],
-      [-0.55, 1.05, -0.46],
-      [-0.68, 1.11, -0.55],
-      [-0.81, 1.09, -0.58]
+      [-0.12, 0.36, 0.18],
+      [-0.36, 0.62, 0.02],
+      [-0.78, 0.78, -0.22],
+      [-1.16, 0.68, -0.34],
+      [-1.36, 0.34, -0.28],
+      [-1.3, -0.06, -0.08],
+      [-1.06, -0.34, 0.14],
+      [-0.86, -0.44, 0.22]
     ];
-    addCurveCloud(hornL, 1180, 0.098, 4, 0.0088, 0.24, 0.56, true);
-    addCurveCloud(mirrorPts(hornL), 1180, 0.098, 4, 0.0088, 0.24, 0.56, true);
+    addCurveCloud(hornL, 1500, 0.155, 5, 0.0098, 0.24, 0.56, true);
+    addCurveCloud(mirrorPts(hornL), 1500, 0.155, 5, 0.0098, 0.24, 0.56, true);
 
-    // 台灣長鬃山羊招牌細緻橫向角節環紋（基部密而明顯，往尖端漸細平滑）
+    // 厚實角基部到中段的橫向環狀角節光紋（10 道飽滿漸細）
     for (const sign of [-1, 1]) {
       const curve = new THREE.CatmullRomCurve3(hornL.map(([x, y, z]) => new THREE.Vector3(x * sign, y, z)));
-      for (let k = 1; k <= 8; k++) {
-        const u = k * 0.075; // 集中於前中段角基部，展現山羊角真實環節紋理
+      for (let k = 1; k <= 10; k++) {
+        const u = k * 0.072;
         const pt = curve.getPoint(u);
-        for (let m = 0; m < 16; m++) {
-          const a = (m / 16) * Math.PI * 2;
-          const rr = 0.092 * (1.08 - u * 0.85);
-          pushRamPt(pt.x + Math.cos(a) * rr * 0.78, pt.y + Math.sin(a) * rr * 0.65, pt.z + Math.cos(a) * rr * 0.55, cBright, rand() * 0.048 + 0.018, lerp(0.28, 0.52, u));
+        for (let m = 0; m < 20; m++) {
+          const a = (m / 20) * Math.PI * 2;
+          const rr = 0.15 * (1.12 - u * 0.78);
+          pushRamPt(pt.x + Math.cos(a) * rr * 0.72, pt.y + Math.sin(a) * rr * 0.82, pt.z + Math.cos(a) * rr * 0.58, cBright, rand() * 0.056 + 0.02, lerp(0.28, 0.54, u));
         }
       }
     }
