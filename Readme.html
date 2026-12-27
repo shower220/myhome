@@ -88,7 +88,7 @@
 
     <ul class="meta">
       <li><strong>正式網址：</strong><a href="https://www.shower.tw/">https://www.shower.tw/</a>（同時支援 <code>/index</code> 與 <code>/index.html</code>）</li>
-      <li><strong>目前版本：</strong><code>v1.9.4</code>（於瀏覽器 Console 輸出）</li>
+      <li><strong>目前版本：</strong><code>v1.9.5</code>（於瀏覽器 Console 輸出）</li>
       <li><strong>存放庫：</strong><code>shower220/myhome</code>（GitHub Pages）</li>
     </ul>
 
@@ -133,6 +133,7 @@
 
     <h2>更新紀錄</h2>
     <ul>
+      <li><strong>v1.9.5</strong>（2026-12-27）：修復倒數最後 <code>1</code> 秒銜接煙火爆開時 <code>burst</code> 數值於 <code>t = 5.0s</code> 由 <code>0.42</code> 歸零跳回 <code>0.0</code> 導致「1」重複爆開兩次的 Bug；改為自 <code>4.78s</code> 起的單一連續 <code>easeOutQuart</code> 爆炸曲線並平滑淡出，與煙火爆發一氣呵成。</li>
       <li><strong>v1.9.4</strong>（2026-12-27）：重寫吉祥話粒子轉場加減速曲線（分離 <code>uMode</code> 與線性 <code>uProgress</code> 交給 GPU Shader 獨立計算：凝聚為柔和起動 → 加速飛入 → 磁吸煞車定格；爆開為瞬間高初速迸射 → 空氣阻力指數減速 → 微重力餘燼飄散消失）。</li>
       <li><strong>v1.9.3</strong>（2026-12-27）：調整吉祥話輪播粒子淡入／淡出節奏，四散爆開後半段平滑淡出至完全消失不見，短暫留白後再重新浮現凝聚成下一句。</li>
       <li><strong>v1.9.2</strong>（2026-12-27）：吉祥話輪播粒子轉場改為 <strong>比照羊頭圖騰的 8 字四散爆開／螺旋凝聚效果</strong>（移除單一中央光核，1,800 顆星塵平均分散於整排字空間中立體炸開，再無縫螺旋凝聚成下一句吉祥話）。</li>
