@@ -1,0 +1,2726 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- 如需獨立追蹤 www.realmedia.tw，請於此處填入專屬 GA4 評估 ID -->
+  <title>HAPPY NEW YEAR 2027</title>
+  <meta name="description" content="歲末迎新，瑞亞科技謹祝您新年快樂、萬事勝意！" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="HAPPY NEW YEAR 2027" />
+  <meta property="og:description" content="歲末迎新，瑞亞科技謹祝您新年快樂、萬事勝意！" />
+  <meta property="og:url" content="https://www.realmedia.tw/" />
+  <meta property="og:image" content="https://www.shower.tw/realmedia/og-image.jpg?v=1.0.0" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="HAPPY NEW YEAR 2027 — 歲末迎新，瑞亞科技謹祝您新年快樂、萬事勝意！" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="HAPPY NEW YEAR 2027" />
+  <meta name="twitter:description" content="歲末迎新，瑞亞科技謹祝您新年快樂、萬事勝意！" />
+  <meta name="twitter:image" content="https://www.shower.tw/realmedia/og-image.jpg?v=1.0.0" />
+  <meta name="theme-color" content="#040711" />
+  <style>
+    @font-face {
+      font-family: 'SyneBold';
+      src: url('./fonts/Syne-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'MontserratSemi';
+      src: url('./fonts/Montserrat-SemiBold.ttf') format('truetype');
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'OutfitSub';
+      src: url('./fonts/Outfit-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #040711;
+      color: #fff5e0;
+      font-family: 'OutfitSub', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 開場單一按鈕授權畫面（一次點擊同時開啟音效與手機陀螺儀） */
+    #entryOverlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 45%, rgba(12, 22, 44, 0.72) 0%, rgba(4, 7, 17, 0.9) 72%);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 30;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+    #entryOverlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .entry-card {
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .entry-eyebrow {
+      font-family: 'MontserratSemi', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.28em;
+      color: rgba(245, 214, 152, 0.78);
+      text-transform: uppercase;
+    }
+    .entry-title {
+      font-family: 'SyneBold', sans-serif;
+      font-size: 46px;
+      line-height: 1.08;
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.04em;
+    }
+    .entry-title .gold-num {
+      background: linear-gradient(180deg, #fff1c2 0%, #e8b85c 60%, #b87e2e 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: inline-block;
+    }
+    /* 2026 → 2027 由上往下滑動切換捲軸 */
+    .year-reel {
+      position: relative;
+      display: inline-block;
+      height: 1.08em;
+      overflow: hidden;
+      vertical-align: top;
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+      mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+    }
+    .reel-track {
+      display: flex;
+      flex-direction: column;
+      transform: translateY(-50%);
+      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .reel-track.is-2027 {
+      transform: translateY(0%);
+    }
+    .reel-track .gold-num {
+      height: 1.08em;
+      line-height: 1.08;
+      text-align: center;
+    }
+    .entry-desc {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.7;
+      color: rgba(245, 236, 218, 0.78);
+      letter-spacing: 0.04em;
+    }
+    #btnStart {
+      appearance: none;
+      margin-top: 6px;
+      padding: 13px 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 224, 155, 0.65);
+      background: linear-gradient(135deg, rgba(245, 200, 108, 0.24) 0%, rgba(188, 128, 46, 0.22) 100%);
+      color: #fff4d8;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(245, 200, 108, 0.18);
+      transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+    #btnStart:hover {
+      transform: translateY(-1px) scale(1.02);
+      border-color: rgba(255, 236, 188, 0.92);
+      background: linear-gradient(135deg, rgba(245, 200, 108, 0.34) 0%, rgba(204, 144, 58, 0.32) 100%);
+      box-shadow: 0 0 36px rgba(245, 200, 108, 0.32);
+    }
+    #btnStart:active {
+      transform: scale(0.98);
+    }
+    .entry-note {
+      font-size: 11px;
+      line-height: 1.75;
+      letter-spacing: 0.06em;
+      color: rgba(200, 212, 235, 0.5);
+    }
+
+    /* 下方無外框極簡單一重播 Icon */
+    #hud {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: max(18px, env(safe-area-inset-bottom));
+      z-index: 20;
+    }
+    .hud-btn {
+      appearance: none;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: rgba(245, 218, 165, 0.58);
+      padding: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.25s ease, transform 0.35s ease;
+    }
+    .hud-btn:hover {
+      color: #ffe8b8;
+      transform: rotate(-45deg) scale(1.1);
+    }
+    .hud-btn:active {
+      transform: rotate(-160deg) scale(0.95);
+    }
+    .hud-btn svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    /* 載入過場遮罩 */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: #040711;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 50;
+      transition: opacity 0.55s ease;
+    }
+    #loader.done {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(245, 208, 138, 0.18);
+      border-top-color: #f5d08a;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loader p {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      color: rgba(245, 218, 165, 0.72);
+    }
+
+    @media (max-width: 640px) {
+      #hud {
+        bottom: max(16px, env(safe-area-inset-bottom));
+      }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+  <audio id="bgm" src="./audio/bgm_2027.mp3?v=1.7.0" loop preload="auto" playsinline></audio>
+
+  <div id="loader">
+    <div class="spinner"></div>
+    <p>PREPARING 2027</p>
+  </div>
+
+  <div id="entryOverlay" role="dialog" aria-modal="true" aria-label="開始播放動畫">
+    <div class="entry-card">
+      <div class="entry-eyebrow">Happy New Year</div>
+      <h1 class="entry-title" aria-label="2027"><span class="gold-num">202</span><span class="year-reel" aria-hidden="true"><span class="reel-track" id="yearReel"><span class="gold-num">7</span><span class="gold-num">6</span></span></span></h1>
+      <p class="entry-desc">同意開啟音效與感應動態<br />即可開始播放完整 3D 倒數動畫</p>
+      <button id="btnStart" type="button">同意並開始播放</button>
+      <div class="entry-note">一次啟用聲音與手機陀螺儀微幅視差<br />www.realmedia.tw</div>
+    </div>
+  </div>
+
+  <div id="hud">
+    <button id="btnReplay" class="hud-btn" type="button" aria-label="Reload" title="Reload">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+    </button>
+  </div>
+
+<script type="module">
+  import * as THREE from 'three';
+  import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+  import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+  import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+  import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+  const APP_VERSION = 'v1.0.0';
+  console.log(`[2027 Happy New Year - RealMedia] ${APP_VERSION} — www.realmedia.tw`);
+
+  // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
+  const T_COUNTDOWN = 5.0;  // 0.0 -> 5.0 (5, 4, 3, 2, 1)
+  const T_S01_END   = 7.3;  // 5.0 -> 7.3 倒數環平滑傾倒放大，星塵擴散
+  const T_S02_END   = 9.5;  // 7.3 -> 9.5 同環中央分層凝聚立體粒子羊頭與雙角
+  const T_S03_END   = 11.7; // 9.5 -> 11.7 羊頭躍升，平面 2028 綻放與煙火
+  const T_MAIN_END  = 13.5; // 11.7 -> 13.5 -> ∞ 進入 S04 無縫循環定格
+
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+  const easeInOutCubic = (t) => {
+    t = clamp01(t);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+  const easeOutQuart = (t) => 1 - Math.pow(1 - clamp01(t), 4);
+  const easeInCubic = (t) => Math.pow(clamp01(t), 3);
+
+  function mulberry32(a) {
+    return () => {
+      let t = (a += 0x6d2b79f5);
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rand = mulberry32(202899);
+
+  // ==================== Web Audio 合成音效引擎 ====================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.enabled = false;
+      this.noiseBuf = null;
+      this.ambientGain = null;
+    }
+
+    init() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+
+      // 主動態壓縮器（讓煙火爆炸衝擊澎湃震撼且音樂清晰不破音）
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -10;
+      comp.knee.value = 16;
+      comp.ratio.value = 5.5;
+      comp.attack.value = 0.008;
+      comp.release.value = 0.22;
+      comp.connect(this.ctx.destination);
+
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.0001;
+      this.master.connect(comp);
+
+      // 輕微類比軟飽和曲線（增加煙火爆炸的厚實澎湃力道！）
+      this.saturator = this.ctx.createWaveShaper();
+      const curve = new Float32Array(256);
+      for (let i = 0; i < 256; i++) {
+        const x = (i / 255) * 2 - 1;
+        curve[i] = Math.tanh(x * 2.2) / Math.tanh(2.2);
+      }
+      this.saturator.curve = curve;
+      this.saturator.oversample = '2x';
+
+      // 建立 3.5 秒立體聲白噪音緩衝區供高空煙火隆響使用
+      const len = Math.floor(this.ctx.sampleRate * 3.5);
+      this.noiseBuf = this.ctx.createBuffer(2, len, this.ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = this.noiseBuf.getChannelData(ch);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+
+      // 程序化 3.8 秒開闊夜空大空間殘響 (Convolver Reverb)
+      const rvLen = Math.floor(this.ctx.sampleRate * 3.8);
+      const ir = this.ctx.createBuffer(2, rvLen, this.ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        let prev = 0;
+        for (let i = 0; i < rvLen; i++) {
+          const t = i / rvLen;
+          const env = Math.pow(1 - t, 2.6) * (0.6 + 0.4 * Math.exp(-t * 8));
+          const raw = (Math.random() * 2 - 1) * env;
+          // 柔和低通濾波模擬開闊天空空氣吸收高頻
+          prev = prev * 0.72 + raw * 0.28;
+          d[i] = prev;
+        }
+      }
+      this.reverb = this.ctx.createConvolver();
+      this.reverb.buffer = ir;
+      const rvGain = this.ctx.createGain();
+      rvGain.gain.value = 0.65;
+      this.reverb.connect(rvGain);
+      rvGain.connect(this.master);
+
+      // 煙火專用匯流排（經過類比暖飽和器強化爆炸衝擊，同時送往直達聲與巨大夜空殘響）
+      this.fwBus = this.ctx.createGain();
+      this.fwBus.gain.value = 1.15;
+      this.fwBus.connect(this.saturator);
+      this.saturator.connect(this.master);
+      this.saturator.connect(this.reverb);
+
+      // 歡樂慶典循環音樂改用 Lyria-4 錄音室等級 MP3，透過 GainNode 控制音量（100% 支援 iOS Safari 淡入！）
+      this.bgmEl = document.getElementById('bgm');
+      this.bgmGain = this.ctx.createGain();
+      this.bgmGain.gain.value = 0.0001;
+      this.bgmGain.connect(this.master);
+      try {
+        this.bgmSource = this.ctx.createMediaElementSource(this.bgmEl);
+        this.bgmSource.connect(this.bgmGain);
+        this.bgmUseWebAudio = true;
+      } catch {
+        this.bgmUseWebAudio = false;
+      }
+      this.bgmUnlocked = false;
+      this.musicRunning = false;
+      this.bgmFadeTimer = null;
+
+      // 極柔和午夜星穹氛圍底音（五度長音 Pad）
+      this.ambientGain = this.ctx.createGain();
+      this.ambientGain.gain.value = 0.0;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 340;
+      this.ambientGain.connect(filter);
+      filter.connect(this.master);
+
+      [130.81, 196.0, 261.63].forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = freq;
+        osc.detune.value = (idx - 1) * 5;
+        const g = this.ctx.createGain();
+        g.gain.value = idx === 0 ? 0.09 : 0.03;
+        osc.connect(g);
+        g.connect(this.ambientGain);
+        osc.start();
+      });
+    }
+
+    ensureActive() {
+      if (!this.enabled || !this.ctx) return;
+      if (this.ctx.state !== 'running') {
+        try { this.ctx.resume(); } catch {}
+      }
+      const now = this.ctx.currentTime;
+      this.master.gain.setTargetAtTime(0.92, now, 0.05);
+    }
+
+    async setEnabled(flag) {
+      this.init();
+      if (!this.ctx) return false;
+      if (flag && this.ctx.state !== 'running') {
+        try { await this.ctx.resume(); } catch {}
+      }
+      this.enabled = flag;
+      const now = this.ctx.currentTime;
+      this.master.gain.cancelScheduledValues(now);
+      this.master.gain.setTargetAtTime(flag ? 0.92 : 0.0001, now, flag ? 0.06 : 0.05);
+      if (this.ambientGain) {
+        this.ambientGain.gain.setTargetAtTime(flag ? 0.34 : 0.0, now, 0.5);
+      }
+      return this.enabled;
+    }
+
+    // 倒數清脆水晶鐘聲（音高隨 5→1 遞增）
+    playTick(digit) {
+      this.ensureActive();
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const freqs = { 5: 523.25, 4: 587.33, 3: 659.25, 2: 783.99, 1: 987.77 };
+      const f = freqs[digit] || 659.25;
+
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now);
+
+      const over = this.ctx.createOscillator();
+      over.type = 'triangle';
+      over.frequency.setValueAtTime(f * 2.0, now);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.exponentialRampToValueAtTime(digit === 1 ? 0.28 : 0.2, now + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.72);
+
+      const og = this.ctx.createGain();
+      og.gain.setValueAtTime(0.06, now);
+      og.gain.exponentialRampToValueAtTime(0.0005, now + 0.28);
+
+      osc.connect(g);
+      over.connect(og);
+      og.connect(g);
+      g.connect(this.master);
+      osc.start(now); over.start(now);
+      osc.stop(now + 0.76); over.stop(now + 0.32);
+
+      // 低頻輕脈動
+      const sub = this.ctx.createOscillator();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(110, now);
+      sub.frequency.exponentialRampToValueAtTime(52, now + 0.22);
+      const sg = this.ctx.createGain();
+      sg.gain.setValueAtTime(0.18, now);
+      sg.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      sub.connect(sg); sg.connect(this.master);
+      sub.start(now); sub.stop(now + 0.26);
+    }
+
+    // 過場星塵升頻音 (S01 / S02)
+    playSwell(duration = 1.8) {
+      this.ensureActive();
+      if (!this.enabled || !this.ctx || !this.noiseBuf) return;
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.Q.value = 1.8;
+      bp.frequency.setValueAtTime(280, now);
+      bp.frequency.exponentialRampToValueAtTime(2200, now + duration * 0.8);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.11, now + duration * 0.55);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+      src.connect(bp); bp.connect(g); g.connect(this.master);
+      src.start(now); src.stop(now + duration + 0.05);
+    }
+
+    // 金猴與玻璃環閃音和弦 (S02)
+    playShimmer() {
+      this.ensureActive();
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + i * 0.075);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0008, now + i * 0.075);
+        g.gain.exponentialRampToValueAtTime(0.075, now + i * 0.075 + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0005, now + i * 0.075 + 1.6);
+        osc.connect(g); g.connect(this.master);
+        osc.start(now + i * 0.075);
+        osc.stop(now + i * 0.075 + 1.7);
+      });
+    }
+
+    // 2028 慶典揭幕大九和弦 (S03)
+    playRevealChord() {
+      this.ensureActive();
+      if (!this.enabled || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      const chord = [130.81, 196.0, 261.63, 329.63, 392.0, 493.88, 587.33];
+      chord.forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        osc.type = i < 2 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(f, now);
+        osc.detune.value = (i - 3) * 3.5;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.exponentialRampToValueAtTime(i < 2 ? 0.11 : 0.062, now + 0.09);
+        g.gain.exponentialRampToValueAtTime(0.0005, now + 3.4);
+        osc.connect(g); g.connect(this.master);
+        osc.start(now); osc.stop(now + 3.5);
+      });
+    }
+
+    // 跨年級高空大玉煙火（強烈低音爆炸衝擊 + 類比暖飽和 + 雲層隆響 + 遠距迴響 + 夜空殘響）
+    playFirework(volume = 0.46, pan = 0) {
+      this.ensureActive();
+      if (!this.enabled || !this.ctx || !this.noiseBuf) return;
+      const now = this.ctx.currentTime;
+      const dest = this.fwBus || this.master;
+
+      const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+      const out = panner || dest;
+      if (panner) {
+        panner.pan.value = Math.max(-0.8, Math.min(0.8, pan));
+        panner.connect(dest);
+      }
+
+      // 1. 柔和升空風聲（短促拉引期待感）
+      const riseDur = 0.36;
+      const rise = this.ctx.createBufferSource();
+      rise.buffer = this.noiseBuf;
+      const rFilter = this.ctx.createBiquadFilter();
+      rFilter.type = 'bandpass';
+      rFilter.Q.value = 1.5;
+      rFilter.frequency.setValueAtTime(240, now);
+      rFilter.frequency.exponentialRampToValueAtTime(680, now + riseDur);
+      const rg = this.ctx.createGain();
+      rg.gain.setValueAtTime(0.0005, now);
+      rg.gain.linearRampToValueAtTime(volume * 0.14, now + riseDur * 0.72);
+      rg.gain.exponentialRampToValueAtTime(0.0005, now + riseDur);
+      rise.connect(rFilter); rFilter.connect(rg); rg.connect(out);
+      rise.start(now); rise.stop(now + riseDur + 0.04);
+
+      const tBoom = now + riseDur * 0.82;
+
+      // 2. 強烈胸腔衝擊爆炸層（重低音大砲煙火瞬態「嘭轟！」）
+      [[175, 32, 0.32, 1.05, 0.014, 0], [82, 22, 1.25, 1.25, 0.028, 0.012], [128, 36, 0.85, 0.75, 0.022, 0.02]].forEach(([f0, f1, dur, amp, atk, dly]) => {
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f0 + Math.random() * 8, tBoom + dly);
+        osc.frequency.exponentialRampToValueAtTime(f1, tBoom + dly + dur);
+        const og = this.ctx.createGain();
+        og.gain.setValueAtTime(0.0008, tBoom + dly);
+        og.gain.linearRampToValueAtTime(volume * amp, tBoom + dly + atk);
+        og.gain.exponentialRampToValueAtTime(0.0006, tBoom + dly + dur + 0.18);
+        osc.connect(og); og.connect(out);
+        osc.start(tBoom + dly); osc.stop(tBoom + dly + dur + 0.22);
+      });
+
+      // 3. 宏亮爆發空氣衝擊波（中低頻瞬間爆發 920Hz → 110Hz，紮實震撼絕不尖銳像爆竹）
+      const blast = this.ctx.createBufferSource();
+      blast.buffer = this.noiseBuf;
+      const blp = this.ctx.createBiquadFilter();
+      blp.type = 'lowpass';
+      blp.Q.value = 0.8;
+      blp.frequency.setValueAtTime(920, tBoom);
+      blp.frequency.exponentialRampToValueAtTime(110, tBoom + 0.52);
+      const bwg = this.ctx.createGain();
+      bwg.gain.setValueAtTime(0.001, tBoom);
+      bwg.gain.linearRampToValueAtTime(volume * 1.18, tBoom + 0.018);
+      bwg.gain.exponentialRampToValueAtTime(0.0006, tBoom + 0.68);
+      blast.connect(blp); blp.connect(bwg); bwg.connect(out);
+      blast.start(tBoom); blast.stop(tBoom + 0.72);
+
+      // 4. 超寬立體聲雲層隆響（綿延 3 秒浩大天空爆裂尾韻）
+      const wash = this.ctx.createBufferSource();
+      wash.buffer = this.noiseBuf;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.Q.value = 0.65;
+      lp.frequency.setValueAtTime(640, tBoom);
+      lp.frequency.exponentialRampToValueAtTime(90, tBoom + 2.9);
+      const wg = this.ctx.createGain();
+      wg.gain.setValueAtTime(0.0008, tBoom);
+      wg.gain.linearRampToValueAtTime(volume * 1.05, tBoom + 0.075);
+      wg.gain.exponentialRampToValueAtTime(0.0005, tBoom + 3.15);
+      wash.connect(lp); lp.connect(wg); wg.connect(out);
+      wash.start(tBoom); wash.stop(tBoom + 3.25);
+
+      // 5. 雙重高樓／遠山延遲立體聲迴響（塑造開闊跨年現場巨大爆炸規模感）
+      [[0.36, 0.48, 380, 82, -pan * 0.65], [0.84, 0.3, 270, 66, pan * 0.85]].forEach(([dly, amp, f0, f1, ePan]) => {
+        const echo = this.ctx.createBufferSource();
+        echo.buffer = this.noiseBuf;
+        const elp = this.ctx.createBiquadFilter();
+        elp.type = 'lowpass';
+        elp.frequency.setValueAtTime(f0, tBoom + dly);
+        elp.frequency.exponentialRampToValueAtTime(f1, tBoom + dly + 2.0);
+        const eg = this.ctx.createGain();
+        eg.gain.setValueAtTime(0.0006, tBoom + dly);
+        eg.gain.linearRampToValueAtTime(volume * amp, tBoom + dly + 0.12);
+        eg.gain.exponentialRampToValueAtTime(0.0004, tBoom + dly + 2.2);
+        const ep = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+        echo.connect(elp); elp.connect(eg);
+        if (ep) { ep.pan.value = ePan; eg.connect(ep); ep.connect(dest); } else { eg.connect(dest); }
+        echo.start(tBoom + dly); echo.stop(tBoom + dly + 2.3);
+      });
+    }
+
+    // ==================== 60 秒 Lyria-4 錄音室等級 MP3 循環音樂（相容 iOS Safari 真實淡入） ====================
+    unlockBgm() {
+      const el = this.bgmEl || document.getElementById('bgm');
+      if (!el) return;
+      this.bgmEl = el;
+      if (this.bgmUnlocked) return;
+      try {
+        if (this.bgmGain && this.ctx) {
+          this.bgmGain.gain.cancelScheduledValues(this.ctx.currentTime);
+          this.bgmGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+        } else {
+          el.volume = 0;
+        }
+        el.muted = true;
+        const p = el.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (!this.musicRunning) {
+              el.pause();
+              el.currentTime = 0;
+            }
+            el.muted = false;
+            this.bgmUnlocked = true;
+          }).catch(() => { el.muted = false; });
+        } else {
+          el.muted = false;
+        }
+      } catch {}
+    }
+
+    startCelebrationMusic() {
+      if (!this.enabled || this.musicRunning) return;
+      this.ensureActive();
+      const el = this.bgmEl || document.getElementById('bgm');
+      if (!el) return;
+      this.bgmEl = el;
+      this.musicRunning = true;
+
+      if (this.bgmFadeTimer) {
+        clearInterval(this.bgmFadeTimer);
+        this.bgmFadeTimer = null;
+      }
+
+      try {
+        el.muted = false;
+        el.currentTime = 0;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch {}
+
+      // 3.0 秒柔美淡入至飽滿的 0.85（透過 Web Audio GainNode，iOS Safari 也完全有效！）
+      if (this.bgmUseWebAudio && this.bgmGain && this.ctx) {
+        const now = this.ctx.currentTime;
+        this.bgmGain.gain.cancelScheduledValues(now);
+        this.bgmGain.gain.setValueAtTime(0.0001, now);
+        this.bgmGain.gain.linearRampToValueAtTime(0.85, now + 3.0);
+      } else {
+        el.volume = 0;
+        const targetVol = 0.82;
+        const fadeMs = 3000;
+        const startedAt = performance.now();
+        this.bgmFadeTimer = setInterval(() => {
+          if (!this.musicRunning || !this.bgmEl) {
+            clearInterval(this.bgmFadeTimer);
+            this.bgmFadeTimer = null;
+            return;
+          }
+          const u = Math.min(1, (performance.now() - startedAt) / fadeMs);
+          this.bgmEl.volume = targetVol * (1 - Math.pow(1 - u, 2));
+          if (u >= 1) {
+            clearInterval(this.bgmFadeTimer);
+            this.bgmFadeTimer = null;
+          }
+        }, 50);
+      }
+    }
+
+    stopCelebrationMusic() {
+      this.musicRunning = false;
+      if (this.bgmFadeTimer) {
+        clearInterval(this.bgmFadeTimer);
+        this.bgmFadeTimer = null;
+      }
+      if (this.bgmGain && this.ctx) {
+        const now = this.ctx.currentTime;
+        this.bgmGain.gain.cancelScheduledValues(now);
+        this.bgmGain.gain.setValueAtTime(0.0001, now);
+      }
+      const el = this.bgmEl || document.getElementById('bgm');
+      if (el) {
+        try {
+          el.pause();
+          el.currentTime = 0;
+        } catch {}
+      }
+    }
+  }
+  const sfx = new SoundEngine();
+
+  // ==================== Three.js 場景基礎 ====================
+  const canvas = document.getElementById('stage');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.98;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x040711);
+  scene.fog = new THREE.FogExp2(0x050915, 0.024);
+
+  const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 0, 12.2);
+
+  // 冷暖攝影棚環境貼圖
+  function createStudioEnv() {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#040711';
+    ctx.fillRect(0, 0, 1024, 512);
+    const strip = (x, y, w, h, color, blur = 22) => {
+      ctx.save(); ctx.filter = `blur(${blur}px)`; ctx.fillStyle = color; ctx.fillRect(x, y, w, h); ctx.restore();
+    };
+    strip(80, 65, 290, 44, 'rgba(255, 205, 110, 0.92)', 20);
+    strip(500, 145, 340, 40, 'rgba(245, 195, 102, 0.85)', 24);
+    strip(220, 325, 420, 30, 'rgba(218, 152, 68, 0.65)', 20);
+    strip(760, 48, 200, 42, 'rgba(130, 200, 255, 0.85)', 22);
+    strip(20, 210, 150, 95, 'rgba(110, 180, 255, 0.55)', 30);
+    strip(355, 95, 12, 240, 'rgba(255, 246, 218, 0.95)', 5);
+    strip(690, 75, 12, 260, 'rgba(195, 232, 255, 0.9)', 5);
+    const tex = new THREE.CanvasTexture(c);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const rt = pmrem.fromEquirectangular(tex);
+    tex.dispose(); pmrem.dispose();
+    return rt.texture;
+  }
+  scene.environment = createStudioEnv();
+
+  // 深邃午夜藍黑背景穹頂
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      uEdge: { value: new THREE.Color(0x03060e) },
+      uMid: { value: new THREE.Color(0x091329) },
+      uWarm: { value: new THREE.Color(0x21160d) }
+    },
+    vertexShader: `
+      varying vec3 vPos;
+      void main() { vPos = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+    `,
+    fragmentShader: `
+      uniform vec3 uEdge, uMid, uWarm;
+      varying vec3 vPos;
+      void main() {
+        float c = pow(max(0.0, 1.0 - abs(vPos.y) * 1.45), 2.0);
+        vec3 col = mix(uEdge, uMid, c * 0.85);
+        float centerWarm = pow(max(0.0, -vPos.z), 6.0) * (1.0 - abs(vPos.y) * 1.7);
+        col += uWarm * max(0.0, centerWarm) * 0.65;
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(55, 32, 24), skyMat));
+
+  // 三點電影燈光（供玻璃環折射高光使用）
+  const keyLight = new THREE.DirectionalLight(0xffdca0, 2.1);
+  keyLight.position.set(5, 6, 8); scene.add(keyLight);
+  const rimLight = new THREE.DirectionalLight(0x8ccbff, 1.5);
+  rimLight.position.set(-7, 4, -5); scene.add(rimLight);
+  const warmPt = new THREE.PointLight(0xffb85c, 11, 20, 1.7);
+  warmPt.position.set(0, 0.2, 2.8); scene.add(warmPt);
+
+  // 磨砂玻璃微粗糙度貼圖
+  function createFrostTexture() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(256, 256);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const x = (i / 4) % 256, y = Math.floor((i / 4) / 256);
+      const v = Math.min(255, Math.max(0, 56 + Math.sin(x * 0.22 + Math.sin(y * 0.1) * 1.8) * 18 + (Math.random() - 0.5) * 40));
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 2);
+    return t;
+  }
+  const frostTex = createFrostTexture();
+
+  // 追蹤需要動態更新 uniform 的材質
+  const fiberMats = [];
+  const bokehMats = [];
+
+  function createBokehPoints(positions, colors, sizes, focusDist = 11.8, maxAlpha = 0.88) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geo.setAttribute('aSize', new THREE.Float32BufferAttribute(sizes, 1));
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
+      uniforms: { uFocus: { value: focusDist }, uMaxAlpha: { value: maxAlpha }, uOpacityMul: { value: 1.0 } },
+      vertexShader: `
+        attribute float aSize;
+        varying vec3 vColor;
+        varying float vBlur;
+        uniform float uFocus;
+        void main() {
+          vColor = color;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          float dist = -mv.z;
+          float blur = clamp(abs(dist - uFocus) / 6.4, 0.0, 1.0);
+          vBlur = blur;
+          gl_PointSize = clamp((aSize * (1.0 + blur * 2.5) * 235.0) / max(1.0, dist), 1.2, 68.0);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vBlur;
+        uniform float uMaxAlpha, uOpacityMul;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float d = length(uv) * 2.0;
+          if (d > 1.0) discard;
+          float sharp = pow(1.0 - d, 2.8);
+          float soft = smoothstep(1.0, 0.72, d) * (0.48 + 0.52 * smoothstep(0.32, 0.82, d));
+          float alpha = mix(sharp, soft * 0.28, vBlur * 0.88) * uMaxAlpha * uOpacityMul;
+          vec3 col = mix(vColor, vec3(1.0, 0.93, 0.74), sharp * (1.0 - vBlur) * 0.42);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+    bokehMats.push(mat);
+    return new THREE.Points(geo, mat);
+  }
+
+  function createFiberMaterial(colorA, colorB, opacity = 0.68, headPos = 0.5, headWidth = 0.34, flowSpeed = 0.16) {
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: {
+        uColorA: { value: new THREE.Color(colorA) },
+        uColorB: { value: new THREE.Color(colorB) },
+        uOpacity: { value: opacity },
+        uOpacityMul: { value: 1.0 },
+        uHead: { value: headPos },
+        uBaseHead: { value: headPos },
+        uWidth: { value: headWidth },
+        uSpeed: { value: flowSpeed },
+        uDraw: { value: 1.0 }
+      },
+      vertexShader: `
+        varying vec2 vUv; varying float vDist; varying float vRim;
+        void main() {
+          vUv = uv;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vDist = -mv.z;
+          vec3 n = normalize(normalMatrix * normal);
+          vec3 v = normalize(-mv.xyz);
+          vRim = 1.0 - abs(dot(n, v));
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColorA, uColorB;
+        uniform float uOpacity, uOpacityMul, uHead, uWidth, uDraw;
+        varying vec2 vUv; varying float vDist; varying float vRim;
+        void main() {
+          // 支援逐筆繪出動畫（uDraw: 0 → 1），並於筆尖位置產生璀璨亮光！
+          float drawMask = 1.0 - smoothstep(max(0.0, uDraw - 0.08), uDraw + 0.001, vUv.x);
+          float tipActive = smoothstep(0.0, 0.04, uDraw) * (1.0 - smoothstep(0.95, 1.0, uDraw));
+          float tipGlow = exp(-pow((vUv.x - uDraw) / 0.048, 2.0)) * tipActive;
+
+          float endFade = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
+          float d1 = abs(vUv.x - uHead);
+          float d2 = 1.0 - d1;
+          float pulse = exp(-pow(min(d1, d2) / uWidth, 2.0));
+          float depthFade = smoothstep(28.0, 6.0, vDist);
+          vec3 col = mix(uColorA, uColorB, vUv.x);
+          col = mix(col, vec3(1.0, 0.91, 0.7), pulse * 0.44);
+          col = mix(col, vec3(1.0, 0.98, 0.9), tipGlow * 0.85);
+          float baseA = endFade * (0.24 + 0.76 * pulse) * (0.55 + 0.55 * vRim) * depthFade * uOpacity;
+          float a = (baseA * drawMask + tipGlow * 0.65 * uOpacity) * uOpacityMul;
+          if (a < 0.002) discard;
+          gl_FragColor = vec4(col, a);
+        }
+      `
+    });
+    fiberMats.push(mat);
+    return mat;
+  }
+
+  function createGlassTorus(radius, tube, tiltX, tiltY, tiltZ, color = 0x9cb8dd, opacity = 0.14) {
+    const mat = new THREE.MeshPhysicalMaterial({
+      color, metalness: 0.18, roughness: 0.16, roughnessMap: frostTex,
+      transparent: true, opacity, depthWrite: false,
+      clearcoat: 0.75, clearcoatRoughness: 0.12, iridescence: 0.5, iridescenceIOR: 1.32,
+      envMapIntensity: 1.35, emissive: new THREE.Color(0x0b162a), emissiveIntensity: 0.08,
+      side: THREE.FrontSide
+    });
+    const m = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 36, 160), mat);
+    m.rotation.set(tiltX, tiltY, tiltZ);
+    m.userData.baseOpacity = opacity;
+    return m;
+  }
+
+  function createGoldWireRing(radius, tube, tiltX, tiltY, tiltZ) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xe6b65a, metalness: 0.95, roughness: 0.18,
+      emissive: new THREE.Color(0x9c651c), emissiveIntensity: 0.32, envMapIntensity: 1.6,
+      transparent: true, opacity: 0.34, depthWrite: false
+    });
+    const m = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 14, 160), mat);
+    m.rotation.set(tiltX, tiltY, tiltZ);
+    m.userData.baseOpacity = 0.34;
+    return m;
+  }
+
+  function setGroupOpacity(group, op) {
+    group.traverse((obj) => {
+      if (!obj.material) return;
+      const m = obj.material;
+      if (m.uniforms && m.uniforms.uOpacityMul) {
+        m.uniforms.uOpacityMul.value = op;
+      } else if (m.uniforms && m.uniforms.uOpacity) {
+        m.uniforms.uOpacity.value = op;
+      } else if ('opacity' in m) {
+        const base = obj.userData.baseOpacity ?? 1;
+        m.opacity = base * op;
+      }
+    });
+  }
+
+  function createOrbitalStreams(countFibers, radiusBase, spreadR, tiltVec, particleCount = 1400, opacity = 0.65) {
+    const sGroup = new THREE.Group();
+    sGroup.rotation.set(tiltVec[0], tiltVec[1], tiltVec[2]);
+    for (let f = 0; f < countFibers; f++) {
+      const r = radiusBase + (rand() - 0.5) * spreadR;
+      const zOff = (rand() - 0.5) * spreadR * 0.56;
+      const startAng = rand() * Math.PI * 2;
+      const span = Math.PI * (0.9 + rand() * 0.95);
+      const pts = [];
+      const waveAmp = 0.08 + rand() * 0.22;
+      const waveFreq = 1 + Math.floor(rand() * 3);
+      for (let i = 0; i <= 56; i++) {
+        const u = i / 56;
+        const a = startAng + u * span;
+        pts.push(new THREE.Vector3(
+          Math.cos(a) * (r + Math.sin(u * Math.PI * waveFreq + f) * waveAmp),
+          Math.sin(a) * (r + Math.sin(u * Math.PI * waveFreq + f) * waveAmp),
+          zOff + Math.cos(u * Math.PI * 2 + f * 0.7) * 0.3
+        ));
+      }
+      const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.0038 + rand() * 0.0085, 6, false);
+      const cA = rand() > 0.48 ? 0x3b8ef5 : 0xe0a23e;
+      const cB = rand() > 0.5 ? 0x9cd6ff : 0xf7cf7a;
+      sGroup.add(new THREE.Mesh(geo, createFiberMaterial(cA, cB, opacity * (0.42 + rand() * 0.58), rand(), 0.26, (rand() * 0.18 + 0.08) * (rand() > 0.5 ? 1 : -1))));
+    }
+    const pos = [], col = [], sz = [];
+    const cG = new THREE.Color(0xf5c463), cW = new THREE.Color(0x3f96ff), cB = new THREE.Color(0xfff1cc), cI = new THREE.Color(0x8ad0ff);
+    for (let i = 0; i < particleCount; i++) {
+      const a = rand() * Math.PI * 2;
+      const r = radiusBase + (rand() - 0.5) * (spreadR * 1.75);
+      pos.push(Math.cos(a) * r, Math.sin(a) * r, (rand() - 0.5) * (spreadR * 0.92));
+      const p = rand(), c = p < 0.34 ? cG : p < 0.68 ? cI : p < 0.88 ? cW : cB;
+      col.push(c.r, c.g, c.b); sz.push(rand() * 0.12 + 0.02);
+    }
+    sGroup.add(createBokehPoints(pos, col, sz, 11.8, 0.84));
+    return sGroup;
+  }
+
+  // 全域星塵與前景散景
+  const globalDust = (() => {
+    const pos = [], col = [], sz = [];
+    const cG = new THREE.Color(0xf0be62), cI = new THREE.Color(0x4ca3ff), cR = new THREE.Color(0x9bd6ff), cB = new THREE.Color(0xffecc2);
+    for (let i = 0; i < 1600; i++) {
+      pos.push((rand() - 0.5) * 24, (rand() - 0.5) * 14, (rand() - 0.5) * 22 - 1.5);
+      const p = rand(), c = p < 0.38 ? cG : p < 0.74 ? cI : p < 0.9 ? cR : cB;
+      col.push(c.r, c.g, c.b);
+      sz.push(rand() > 0.945 ? rand() * 0.32 + 0.15 : rand() * 0.088 + 0.018);
+    }
+    return createBokehPoints(pos, col, sz, 11.8, 0.72);
+  })();
+  scene.add(globalDust);
+
+  // ==================== 立體粒子光雕羊頭＋雙盤羊角（支援四散 → 螺旋分層匯聚成型） ====================
+  function createSculpturalRam() {
+    const g = new THREE.Group();
+    const pos = [], scatterPos = [], delays = [], swirlSeeds = [], col = [], sz = [];
+    const fiberItems = [];
+    const cGold = new THREE.Color(0xffcb66), cBright = new THREE.Color(0xe8f5ff), cAmber = new THREE.Color(0x3d94ff);
+
+    const pushRamPt = (tx, ty, tz, c, pointSize, baseDelay) => {
+      pos.push(tx, ty, tz);
+      const ang = Math.atan2(ty, tx) + (rand() - 0.5) * 2.1;
+      const rad = 3.2 + rand() * 5.2;
+      scatterPos.push(
+        tx + Math.cos(ang) * rad,
+        ty + Math.sin(ang) * (rad * 0.72) + (rand() - 0.5) * 1.8,
+        tz + (rand() - 0.5) * 5.8
+      );
+      delays.push(Math.min(0.62, Math.max(0.0, baseDelay + (rand() - 0.35) * 0.1)));
+      swirlSeeds.push((rand() * 2 - 1) * 1.45);
+      col.push(c.r, c.g, c.b);
+      sz.push(pointSize);
+    };
+
+    const addCurveCloud = (pts, density, thickness, fiberCount = 2, fiberR = 0.0085, delayStart = 0.12, delayEnd = 0.34, ribbed = false) => {
+      const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+      for (let i = 0; i < density; i++) {
+        const u = rand(), pt = curve.getPoint(u);
+        // 羊角越往尖端越纖細收尖，並加上精緻螺旋角節紋理密度起伏！
+        const taper = ribbed ? (1.18 - u * 0.78) * (0.86 + 0.18 * Math.abs(Math.sin(u * Math.PI * 11))) : (1.0 - Math.abs(u - 0.5) * 0.2);
+        const r = thickness * taper * (0.2 + rand() * 0.85), ang = rand() * Math.PI * 2;
+        const p = rand(), c = ribbed
+          ? (p < 0.45 ? cBright : p < 0.82 ? cGold : cAmber)
+          : (p < 0.5 ? cGold : p < 0.78 ? cBright : cAmber);
+        pushRamPt(
+          pt.x + Math.cos(ang) * r,
+          pt.y + Math.sin(ang) * r,
+          pt.z + (rand() - 0.5) * thickness * taper * 1.5,
+          c,
+          (rand() * 0.088 + 0.024) * (ribbed ? 1.08 - u * 0.32 : 1.0),
+          lerp(delayStart, delayEnd, u)
+        );
+      }
+      for (let f = 0; f < fiberCount; f++) {
+        const fPts = [];
+        for (let s = 0; s <= 32; s++) {
+          const u = s / 32, pt = curve.getPoint(u);
+          const taper = ribbed ? (1.0 - u * 0.65) : 1.0;
+          const off = (f - (fiberCount - 1) / 2) * thickness * 0.36 * taper;
+          fPts.push(new THREE.Vector3(
+            pt.x + Math.sin(u * Math.PI * 3 + f) * off * 0.55,
+            pt.y + Math.cos(u * Math.PI * 2 + f) * off * 0.5,
+            pt.z + Math.sin(u * Math.PI * 2 + f * 1.2) * thickness * 0.45 * taper
+          ));
+        }
+        const fg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fPts), 64, fiberR * (0.75 + rand() * 0.4), 6, false);
+        const fm = createFiberMaterial(f % 2 === 0 ? 0xe6a238 : 0x3b8ef5, f % 2 === 0 ? 0xffe5a8 : 0xa6dcff, 0.88, 0.35 + f * 0.16, 0.44, 0.17);
+        g.add(new THREE.Mesh(fg, fm));
+        fiberItems.push({ mat: fm, delayStart: delayStart + 0.08, delayEnd: delayEnd + 0.14 });
+      }
+    };
+
+    // 左右對稱輔助函式
+    const mirrorPts = (pts) => pts.map(([x, y, z]) => [-x, y, z]);
+
+    // ========== 第 1 波（delay 0.02–0.20）：羊頭臉型輪廓（勻稱微修長比例）、眉骨與前凸吻部 ==========
+    const cheekL = [[-0.08, 0.34, 0.14], [-0.295, 0.225, 0.04], [-0.355, 0.0, -0.02], [-0.23, -0.285, 0.18], [-0.115, -0.51, 0.4], [0.0, -0.58, 0.48]];
+    addCurveCloud(cheekL, 420, 0.055, 2, 0.0082, 0.03, 0.2);
+    addCurveCloud(mirrorPts(cheekL), 420, 0.055, 2, 0.0082, 0.03, 0.2);
+
+    // 額頂弧線、立體眉骨與明顯前凸的鼻樑高光稜線（左右擺頭時呈現鮮明立體感）
+    addCurveCloud([[-0.25, 0.34, 0.04], [0.0, 0.41, 0.28], [0.25, 0.34, 0.04]], 220, 0.05, 2, 0.0078, 0.02, 0.14);
+    addCurveCloud([[0.0, 0.39, 0.32], [0.0, 0.11, 0.46], [0.0, -0.195, 0.56], [0.0, -0.42, 0.62]], 255, 0.042, 1, 0.0068, 0.05, 0.2);
+
+    // 細緻鼻孔與微笑吻部（立體前凸羊嘴特徵）
+    const muzzleL = [[0.0, -0.42, 0.62], [-0.09, -0.47, 0.52], [-0.06, -0.53, 0.46]];
+    addCurveCloud(muzzleL, 90, 0.024, 1, 0.0055, 0.12, 0.22);
+    addCurveCloud(mirrorPts(muzzleL), 90, 0.024, 1, 0.0055, 0.12, 0.22);
+
+    // 沉穩銳利的羊眼眉骨線（由鼻樑往兩側斜後收束）
+    const eyeL = [[-0.145, 0.075, 0.34], [-0.25, 0.055, 0.2], [-0.32, 0.015, 0.02]];
+    addCurveCloud(eyeL, 120, 0.028, 1, 0.0065, 0.08, 0.18);
+    addCurveCloud(mirrorPts(eyeL), 120, 0.028, 1, 0.0065, 0.08, 0.18);
+
+    // 額心微光星芒（精品徽章焦點，立於額頭最前端）
+    for (let i = 0; i < 110; i++) {
+      const r = rand() * 0.11, th = rand() * Math.PI * 2, ph = Math.acos(2 * rand() - 1);
+      pushRamPt(r * Math.sin(ph) * Math.cos(th), 0.185 + r * Math.cos(ph), 0.44 + r * Math.sin(ph) * Math.sin(th), cBright, rand() * 0.1 + 0.022, 0.06);
+    }
+
+    // ========== 第 2 波（delay 0.16–0.36）：兩側後退微垂靈巧羊耳、單束合併山羊鬍＋立體面頰體積填充 ==========
+    const earL = [[-0.32, 0.11, -0.14], [-0.49, 0.015, -0.26], [-0.61, -0.1, -0.34], [-0.47, -0.1, -0.22], [-0.32, -0.02, -0.1]];
+    addCurveCloud(earL, 250, 0.04, 2, 0.0064, 0.16, 0.34);
+    addCurveCloud(mirrorPts(earL), 250, 0.04, 2, 0.0064, 0.16, 0.34);
+
+    // 單束合併收攏的立體錐形山羊鬍（兩側往中央收尖成一整束，精緻不分散）
+    const beardCore = [[0.0, -0.57, 0.48], [0.0, -0.69, 0.46], [0.0, -0.82, 0.41], [0.0, -0.92, 0.36]];
+    const beardEdgeL = [[-0.065, -0.56, 0.45], [-0.048, -0.68, 0.43], [-0.02, -0.82, 0.39], [0.0, -0.92, 0.36]];
+    addCurveCloud(beardCore, 150, 0.036, 2, 0.0064, 0.18, 0.35, true);
+    addCurveCloud(beardEdgeL, 68, 0.018, 1, 0.0052, 0.19, 0.36, true);
+    addCurveCloud(mirrorPts(beardEdgeL), 68, 0.018, 1, 0.0052, 0.19, 0.36, true);
+
+    // 內部極細緻面部 3D 曲面體積星粉填充（越靠近鼻樑中軸越前凸，轉頭時呈現圓潤雕塑感）
+    for (let i = 0; i < 410; i++) {
+      const y = lerp(-0.5, 0.34, rand());
+      const halfW = y > 0 ? lerp(0.315, 0.23, y / 0.34) : lerp(0.315, 0.105, -y / 0.5);
+      const x = (rand() * 2 - 1) * halfW * 0.88;
+      const centerRatio = 1 - Math.abs(x) / Math.max(0.05, halfW);
+      const snoutBoost = lerp(0.18, 0.0, (y + 0.5) / 0.84);
+      const z = 0.04 + Math.pow(centerRatio, 0.75) * 0.4 + snoutBoost + (rand() - 0.5) * 0.08;
+      const cc = rand() < 0.6 ? cGold : rand() < 0.85 ? cAmber : cBright;
+      pushRamPt(x, y, z, cc, rand() * 0.052 + 0.016, lerp(0.14, 0.32, (0.34 - y) / 0.84));
+    }
+
+    // ========== 第 3 波（壓軸主角 delay 0.24–0.56）：參考實拍之「厚實寬弧 C 型彎角」！ ==========
+    // 基部厚實由額頂斜上揚起，頂部大幅度橫向圓潤拱開，順著流暢新月弧度向下微內勾收尖
+    const hornL = [
+      [-0.12, 0.36, 0.18],
+      [-0.36, 0.62, 0.02],
+      [-0.78, 0.78, -0.22],
+      [-1.16, 0.68, -0.34],
+      [-1.36, 0.34, -0.28],
+      [-1.3, -0.06, -0.08],
+      [-1.06, -0.34, 0.14],
+      [-0.86, -0.44, 0.22]
+    ];
+    addCurveCloud(hornL, 1500, 0.155, 5, 0.0098, 0.24, 0.56, true);
+    addCurveCloud(mirrorPts(hornL), 1500, 0.155, 5, 0.0098, 0.24, 0.56, true);
+
+    // 厚實角基部到中段的橫向環狀角節光紋（10 道飽滿漸細）
+    for (const sign of [-1, 1]) {
+      const curve = new THREE.CatmullRomCurve3(hornL.map(([x, y, z]) => new THREE.Vector3(x * sign, y, z)));
+      for (let k = 1; k <= 10; k++) {
+        const u = k * 0.072;
+        const pt = curve.getPoint(u);
+        for (let m = 0; m < 20; m++) {
+          const a = (m / 20) * Math.PI * 2;
+          const rr = 0.15 * (1.12 - u * 0.78);
+          pushRamPt(pt.x + Math.cos(a) * rr * 0.72, pt.y + Math.sin(a) * rr * 0.82, pt.z + Math.cos(a) * rr * 0.58, cBright, rand() * 0.056 + 0.02, lerp(0.28, 0.54, u));
+        }
+      }
+    }
+
+    // 自訂四散螺旋匯聚 GPU ShaderMaterial（零 CPU 計算，絲滑 60fps！）
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('aScatter', new THREE.Float32BufferAttribute(scatterPos, 3));
+    geo.setAttribute('aDelay', new THREE.Float32BufferAttribute(delays, 1));
+    geo.setAttribute('aSwirl', new THREE.Float32BufferAttribute(swirlSeeds, 1));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('aSize', new THREE.Float32BufferAttribute(sz, 1));
+
+    const ptsMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
+      uniforms: {
+        uFocus: { value: 12.2 },
+        uMaxAlpha: { value: 0.98 },
+        uOpacityMul: { value: 1.0 },
+        uForm: { value: 1.0 }
+      },
+      vertexShader: `
+        attribute vec3 aScatter;
+        attribute float aDelay;
+        attribute float aSwirl;
+        attribute float aSize;
+        varying vec3 vColor;
+        varying float vBlur;
+        varying float vLocalP;
+        uniform float uFocus;
+        uniform float uForm;
+        void main() {
+          vColor = color;
+          float span = max(0.28, 1.0 - aDelay);
+          float lp = clamp((uForm - aDelay) / span, 0.0, 1.0);
+          float eased = 1.0 - pow(1.0 - lp, 3.0);
+          vLocalP = lp;
+
+          vec3 basePos = mix(aScatter, position, eased);
+          float arc = sin(eased * 3.14159265) * (1.0 - eased * 0.35);
+          float rotAng = arc * aSwirl;
+          float ca = cos(rotAng), sa = sin(rotAng);
+          vec2 swirled = mat2(ca, -sa, sa, ca) * basePos.xy;
+          vec3 finalPos = vec3(swirled.x, swirled.y, basePos.z + arc * aSwirl * 0.65);
+
+          vec4 mv = modelViewMatrix * vec4(finalPos, 1.0);
+          float dist = -mv.z;
+          float blur = clamp(abs(dist - uFocus) / 6.4, 0.0, 1.0);
+          vBlur = blur;
+          float gatherScale = mix(1.42, 1.0, eased);
+          gl_PointSize = clamp((aSize * gatherScale * (1.0 + blur * 2.4) * 235.0) / max(1.0, dist), 1.2, 68.0);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vBlur;
+        varying float vLocalP;
+        uniform float uMaxAlpha, uOpacityMul;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float d = length(uv) * 2.0;
+          if (d > 1.0) discard;
+          float sharp = pow(1.0 - d, 2.8);
+          float soft = smoothstep(1.0, 0.72, d) * (0.48 + 0.52 * smoothstep(0.32, 0.82, d));
+          float arrive = smoothstep(0.0, 0.25, vLocalP);
+          float alpha = mix(sharp, soft * 0.28, vBlur * 0.88) * uMaxAlpha * uOpacityMul * (0.35 + 0.65 * arrive);
+          vec3 col = mix(vColor, vec3(1.0, 0.94, 0.76), sharp * (1.0 - vBlur) * (0.35 + 0.2 * arrive));
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+    g.add(new THREE.Points(geo, ptsMat));
+
+    g.userData.setFormation = (form, opacity = 1.0) => {
+      const f = clamp01(form);
+      ptsMat.uniforms.uForm.value = f;
+      ptsMat.uniforms.uOpacityMul.value = opacity;
+      for (const item of fiberItems) {
+        const localF = clamp01((f - item.delayStart) / Math.max(0.18, item.delayEnd - item.delayStart));
+        const easedDraw = easeInOutCubic(localF);
+        item.mat.uniforms.uDraw.value = easedDraw;
+        item.mat.uniforms.uOpacityMul.value = (localF > 0.002 ? 1.0 : 0.0) * opacity;
+      }
+    };
+    g.userData.setFormation(0.0, 0.0);
+    return g;
+  }
+
+  // ==================== 台灣各大知名地標 3D 光絲天際線 ====================
+  function createTaiwanSkyline() {
+    const g = new THREE.Group();
+    const build101 = (cx, h) => {
+      const pts = [], wB = 0.34, tiers = 8, t0 = h * 0.16, t1 = h * 0.72, th = (t1 - t0) / tiers;
+      pts.push([cx - wB * 0.62, 0], [cx - wB * 0.44, t0]);
+      for (let i = 0; i < tiers; i++) {
+        const y1 = t0 + (i + 1) * th, w0 = wB * (0.4 - i * 0.012), w1 = wB * (0.47 - i * 0.012);
+        pts.push([cx - w1, y1], [cx - w0 * 0.94, y1 + th * 0.02]);
+      }
+      pts.push([cx - wB * 0.22, h * 0.75], [cx - wB * 0.16, h * 0.8], [cx - wB * 0.06, h * 0.84], [cx, h], [cx + wB * 0.06, h * 0.84], [cx + wB * 0.16, h * 0.8], [cx + wB * 0.22, h * 0.75]);
+      for (let i = tiers - 1; i >= 0; i--) {
+        const y1 = t0 + (i + 1) * th, w0 = wB * (0.4 - i * 0.012), w1 = wB * (0.47 - i * 0.012);
+        pts.push([cx + w0 * 0.94, y1 + th * 0.02], [cx + w1, y1]);
+      }
+      pts.push([cx + wB * 0.44, t0], [cx + wB * 0.62, 0]);
+      return pts;
+    };
+    const build85 = (cx, h) => [[cx - 0.38, 0], [cx - 0.38, h * 0.48], [cx - 0.26, h * 0.54], [cx - 0.14, h * 0.54], [cx - 0.14, h * 0.78], [cx - 0.08, h * 0.85], [cx - 0.02, h * 0.88], [cx, h], [cx + 0.02, h * 0.88], [cx + 0.08, h * 0.85], [cx + 0.14, h * 0.78], [cx + 0.14, h * 0.54], [cx + 0.26, h * 0.54], [cx + 0.38, h * 0.48], [cx + 0.38, 0]];
+    const buildOpera = (cx, w, h) => {
+      const pts = [[cx - w * 0.5, 0]];
+      for (let i = 0; i <= 24; i++) { const u = i / 24; pts.push([cx - w * 0.5 + u * w, Math.max(0.06, Math.sin(u * Math.PI) * 0.7 + Math.sin(u * Math.PI * 3) * 0.28) * h]); }
+      pts.push([cx + w * 0.5, 0]); return pts;
+    };
+    const buildTPAC = (cx, h) => {
+      const pts = [[cx - 0.34, 0], [cx - 0.34, h * 0.58], [cx - 0.12, h * 0.58]];
+      for (let i = 0; i <= 14; i++) { const a = Math.PI - (i / 14) * Math.PI; pts.push([cx + 0.14 + Math.cos(a) * 0.22, h * 0.48 + Math.sin(a) * 0.24]); }
+      pts.push([cx + 0.36, h * 0.48], [cx + 0.36, 0]); return pts;
+    };
+    const buildGrand = (cx, w, h) => [[cx - w * 0.52, 0], [cx - w * 0.48, h * 0.36], [cx - w * 0.58, h * 0.42], [cx - w * 0.34, h * 0.52], [cx - w * 0.36, h * 0.7], [cx - w * 0.46, h * 0.78], [cx - w * 0.18, h * 0.88], [cx, h], [cx + w * 0.18, h * 0.88], [cx + w * 0.46, h * 0.78], [cx + w * 0.36, h * 0.7], [cx + w * 0.34, h * 0.52], [cx + w * 0.58, h * 0.42], [cx + w * 0.48, h * 0.36], [cx + w * 0.52, 0]];
+    const buildNanshan = (cx, h) => [[cx - 0.22, 0], [cx - 0.26, h * 0.68], [cx - 0.08, h * 0.94], [cx - 0.03, h * 0.82], [cx + 0.05, h], [cx + 0.24, h * 0.76], [cx + 0.22, 0]];
+    const buildSK = (cx, h) => [[cx - 0.24, 0], [cx - 0.21, h * 0.72], [cx - 0.12, h * 0.84], [cx - 0.04, h * 0.88], [cx, h], [cx + 0.04, h * 0.88], [cx + 0.12, h * 0.84], [cx + 0.21, h * 0.72], [cx + 0.24, 0]];
+    const buildTZ = (cx, h) => [[cx - 0.24, 0], [cx - 0.29, h * 0.36], [cx - 0.22, h * 0.72], [cx - 0.34, h * 0.96], [cx, h * 0.98], [cx + 0.34, h * 0.96], [cx + 0.22, h * 0.72], [cx + 0.29, h * 0.36], [cx + 0.24, 0]];
+    const buildKMC = (cx, w, h) => [[cx - w * 0.5, 0], [cx - w * 0.42, h * 0.56], [cx - w * 0.24, h * 0.32], [cx - w * 0.12, h * 0.86], [cx + w * 0.08, h * 0.48], [cx + w * 0.28, h * 0.96], [cx + w * 0.46, h * 0.5], [cx + w * 0.5, 0]];
+    // 台北雙子星大樓（Taipei Twins C1/D1 雙塔：不對稱高低雙塔、幾何退縮階梯與斜切冠頂）
+    const buildTwins = (cx, h) => {
+      const hL = h * 0.78, hR = h;
+      return [
+        [cx - 0.36, 0], [cx - 0.36, hL * 0.22], [cx - 0.34, hL * 0.68], [cx - 0.29, hL * 0.76],
+        [cx - 0.27, hL * 0.94], [cx - 0.16, hL], [cx - 0.1, hL * 0.92], [cx - 0.09, hL * 0.24],
+        [cx + 0.07, hL * 0.24], // 中低層空中連廊基座銜接 C1 / D1
+        [cx + 0.08, hR * 0.72], [cx + 0.12, hR * 0.78], [cx + 0.13, hR * 0.92], [cx + 0.23, hR],
+        [cx + 0.32, hR * 0.95], [cx + 0.34, hR * 0.66], [cx + 0.37, hR * 0.22], [cx + 0.37, 0]
+      ];
+    };
+
+    const hDip = 0.62;
+    const raw = [
+      [-6.8, 0], [-5.95, 0], [-5.95, 0.24], [-5.78, 0.24], [-5.78, 0],
+      ...buildKMC(-5.1, 0.92, 0.48), ...build85(-4.05, 1.32),
+      [-3.45, 0], [-3.45, 0.38], [-3.22, 0.38], [-3.22, 0],
+      ...buildOpera(-2.45, 1.08, 0.44 * hDip), ...buildTPAC(-1.35, 0.62 * hDip),
+      [-0.85, 0], [-0.85, 0.26 * hDip], [-0.62, 0.26 * hDip], [-0.62, 0],
+      ...buildGrand(0.0, 1.02, 0.58 * hDip),
+      [0.64, 0], [0.64, 0.22 * hDip], [0.76, 0.22 * hDip], [0.76, 0],
+      ...buildTwins(1.16, 1.24 * hDip),
+      ...buildSK(1.94, 0.84 * hDip),
+      ...buildNanshan(2.68, 0.92), ...build101(3.68, 1.88), ...buildTZ(4.78, 0.72),
+      [5.35, 0], [5.35, 0.42], [5.58, 0.42], [5.58, 0.2], [5.85, 0.2], [5.85, 0], [6.8, 0]
+    ];
+
+    const frontPts = raw.map(([x, y]) => new THREE.Vector3(x, y * 0.88, 0));
+    const buildTube = (pts, r, z, cA, cB, op, spd) => {
+      const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p.x, p.y, z)), false, 'catmullrom', 0.08), 580, r, 6, false);
+      return new THREE.Mesh(geo, createFiberMaterial(cA, cB, op, 0.72, 0.34, spd));
+    };
+
+    g.add(buildTube(frontPts, 0.012, 0.02, 0x8cc8ff, 0xf8cf78, 0.94, 0.09));
+    g.add(buildTube(frontPts, 0.0046, 0.03, 0xf8dca0, 0xfff7e2, 0.78, 0.09));
+
+    const shape = new THREE.Shape();
+    shape.moveTo(frontPts[0].x, -1.2);
+    for (const p of frontPts) shape.lineTo(p.x, p.y);
+    shape.lineTo(frontPts[frontPts.length - 1].x, -1.2);
+    shape.closePath();
+    const fill = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color: 0x050a18, transparent: true, opacity: 0.76 }));
+    fill.position.z = -0.02; g.add(fill);
+
+    // 台北雙子星大樓標誌性高空橫向連廊光絲（加強雙塔結構辨識度）
+    const twinsBase = 1.16, twinsH = 1.24 * hDip * 0.88;
+    g.add(buildTube([
+      new THREE.Vector3(twinsBase - 0.14, twinsH * 0.44, 0.03),
+      new THREE.Vector3(twinsBase + 0.12, twinsH * 0.44, 0.03)
+    ], 0.0052, 0.03, 0x9ad4ff, 0xffe8b5, 0.86, 0.18));
+
+    // 高雄 85 大樓標誌性鏤空窗
+    const h85 = 1.32 * 0.88, x85 = -4.05;
+    g.add(buildTube([
+      new THREE.Vector3(x85 - 0.11, h85 * 0.22, 0.03), new THREE.Vector3(x85 - 0.11, h85 * 0.42, 0.03),
+      new THREE.Vector3(x85 + 0.11, h85 * 0.42, 0.03), new THREE.Vector3(x85 + 0.11, h85 * 0.22, 0.03),
+      new THREE.Vector3(x85 - 0.11, h85 * 0.22, 0.03)
+    ], 0.006, 0.03, 0xf5cb74, 0xfff3d4, 0.88, 0.2));
+
+    // 地平線倒影
+    const reflPts = frontPts.map(p => new THREE.Vector3(p.x, -p.y * 0.22 - 0.02, -0.05));
+    g.add(buildTube(reflPts, 0.0055, -0.05, 0x3b6ba6, 0xc9923d, 0.24, 0.09));
+
+    // 尖塔星光點與暖金窗光
+    const dPos = [], dCol = [], dSz = [];
+    const cG = new THREE.Color(0xffd27a), cW = new THREE.Color(0xfff5dc), cI = new THREE.Color(0x90ceff);
+    [[-4.05, 1.32 * 0.88, cG, 0.18], [3.68, 1.88 * 0.88, cW, 0.24], [2.73, 0.92 * 0.88, cI, 0.14], [1.39, twinsH, cW, 0.15], [1.94, 0.84 * hDip * 0.88, cG, 0.13], [4.78, 0.72 * 0.88, cI, 0.12]]
+      .forEach(([x, y, c, s]) => { dPos.push(x, y, 0.06); dCol.push(c.r, c.g, c.b); dSz.push(s); });
+    for (let i = 0; i < 220; i++) {
+      const p = frontPts[Math.floor(rand() * frontPts.length)];
+      dPos.push(p.x + (rand() - 0.5) * 0.14, p.y > 0.08 ? rand() * p.y * 0.92 : rand() * 0.08, (rand() - 0.5) * 0.18 + 0.04);
+      const cc = rand() < 0.6 ? cG : rand() < 0.85 ? cI : cW;
+      dCol.push(cc.r, cc.g, cc.b); dSz.push(rand() * 0.06 + 0.014);
+    }
+    g.add(createBokehPoints(dPos, dCol, dSz, 11.8, 0.92));
+    return g;
+  }
+
+  // ==================== 遠景與中景真實台灣山脈稜線（低張力保留剛毅山稜折角與視差層次） ====================
+  function createMountainLayer(profilePts, colorA, colorB, lineOpacity, fillColor, fillOpacity, speed, zPos, tension = 0.12) {
+    const g = new THREE.Group();
+    const curvePts = profilePts.map(([x, y]) => new THREE.Vector3(x, y, 0));
+    const curve = new THREE.CatmullRomCurve3(curvePts, false, 'catmullrom', tension);
+    const sampled = curve.getPoints(320);
+
+    const tubeGeo = new THREE.TubeGeometry(curve, 420, 0.0085, 6, false);
+    const lineMesh = new THREE.Mesh(tubeGeo, createFiberMaterial(colorA, colorB, lineOpacity, 0.6, 0.42, speed));
+    lineMesh.position.z = 0.02;
+    g.add(lineMesh);
+
+    const shape = new THREE.Shape();
+    shape.moveTo(sampled[0].x, -1.6);
+    for (const p of sampled) shape.lineTo(p.x, p.y);
+    shape.lineTo(sampled[sampled.length - 1].x, -1.6);
+    shape.closePath();
+    const fill = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color: fillColor, transparent: true, opacity: fillOpacity }));
+    fill.position.z = -0.02;
+    g.add(fill);
+
+    g.position.z = zPos;
+    return g;
+  }
+
+  // ==================== 動態 3D 物理垂柳煙火系統 ====================
+  const activeFireworks = [];
+  const FW_PALETTES = [
+    [0xffc85e, 0xfff4d2], // 香檳金
+    [0x3c95ff, 0xcbe8ff], // 科技寶藍
+    [0x76c4ff, 0xf2fbff], // 星光冰藍
+    [0xf0b24e, 0x9cd4ff]  // 金藍雙色
+  ];
+
+  function spawnFirework(x, y, z, radius = 2.8, palIdx = null, withSound = true, vol = 0.2) {
+    const [hexA, hexB] = FW_PALETTES[palIdx ?? Math.floor(Math.random() * FW_PALETTES.length)];
+    const rays = 88;
+    const dirs = [], speeds = [], tailSpans = [];
+    for (let i = 0; i < rays; i++) {
+      const yy = 1 - (i / (rays - 1)) * 2;
+      const rr = Math.sqrt(1 - yy * yy);
+      const th = 2.3999632 * i + (Math.random() - 0.5) * 0.25;
+      dirs.push(new THREE.Vector3(Math.cos(th) * rr, yy + (Math.random() - 0.5) * 0.14, Math.sin(th) * rr).normalize());
+      speeds.push(0.6 + Math.random() * 0.58);
+      tailSpans.push(0.28 + Math.random() * 0.24);
+    }
+    const segs = 6;
+    const linePos = new Float32Array(rays * segs * 6);
+    const lineCol = new Float32Array(rays * segs * 6);
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
+    lineGeo.setAttribute('color', new THREE.BufferAttribute(lineCol, 3));
+    const lineMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const lines = new THREE.LineSegments(lineGeo, lineMat);
+
+    const spPos = new Float32Array(rays * 3);
+    const spCol = new Float32Array(rays * 3);
+    const spSz = new Float32Array(rays);
+    const cTip = new THREE.Color(hexB);
+    for (let i = 0; i < rays; i++) {
+      spCol[i * 3] = cTip.r; spCol[i * 3 + 1] = cTip.g; spCol[i * 3 + 2] = cTip.b;
+      spSz[i] = Math.random() * 0.12 + 0.04;
+    }
+    const spGeo = new THREE.BufferGeometry();
+    spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+    spGeo.setAttribute('color', new THREE.BufferAttribute(spCol, 3));
+    spGeo.setAttribute('aSize', new THREE.BufferAttribute(spSz, 1));
+    const spMat = createBokehPoints([0, 0, 0], [1, 1, 1], [0.1], 11.8, 0.95).material;
+    const sparks = new THREE.Points(spGeo, spMat);
+
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+    group.add(lines, sparks);
+    scene.add(group);
+
+    if (withSound) sfx.playFirework(vol, Math.max(-0.8, Math.min(0.8, x / 5.5)));
+
+    activeFireworks.push({
+      group, lines, sparks, dirs, speeds, tailSpans, radius,
+      baseC: new THREE.Color(hexA), tipC: cTip,
+      age: 0, life: 2.35 + Math.random() * 0.55, segs, rays
+    });
+  }
+
+  function updateFireworks(dt) {
+    const tmp0 = new THREE.Vector3(), tmp1 = new THREE.Vector3(), tmpC = new THREE.Color();
+    for (let k = activeFireworks.length - 1; k >= 0; k--) {
+      const fw = activeFireworks[k];
+      fw.age += dt;
+      const u = fw.age / fw.life;
+      if (u >= 1) {
+        scene.remove(fw.group);
+        fw.lines.geometry.dispose(); fw.lines.material.dispose();
+        fw.sparks.geometry.dispose(); fw.sparks.material.dispose();
+        activeFireworks.splice(k, 1);
+        continue;
+      }
+      const easeAge = easeOutCubic(u) * 0.98;
+      const fade = u < 0.12 ? u / 0.12 : Math.pow(1 - (u - 0.12) / 0.88, 1.35);
+      const grav = 0.38;
+      const lp = fw.lines.geometry.attributes.position.array;
+      const lc = fw.lines.geometry.attributes.color.array;
+      const sp = fw.sparks.geometry.attributes.position.array;
+
+      for (let i = 0; i < fw.rays; i++) {
+        const d = fw.dirs[i], spd = fw.speeds[i], ts = fw.tailSpans[i];
+        for (let s = 0; s < fw.segs; s++) {
+          const a0 = Math.max(0.01, easeAge - ts * (1 - s / fw.segs));
+          const a1 = Math.max(0.01, easeAge - ts * (1 - (s + 1) / fw.segs));
+          tmp0.copy(d).multiplyScalar(fw.radius * spd * a0); tmp0.y -= fw.radius * grav * a0 * a0;
+          tmp1.copy(d).multiplyScalar(fw.radius * spd * a1); tmp1.y -= fw.radius * grav * a1 * a1;
+          const idx = (i * fw.segs + s) * 6;
+          lp[idx] = tmp0.x; lp[idx + 1] = tmp0.y; lp[idx + 2] = tmp0.z;
+          lp[idx + 3] = tmp1.x; lp[idx + 4] = tmp1.y; lp[idx + 5] = tmp1.z;
+          const f0 = Math.pow(s / fw.segs, 1.45), f1 = Math.pow((s + 1) / fw.segs, 1.45);
+          tmpC.copy(fw.baseC).lerp(fw.tipC, f0).multiplyScalar(f0 * fade);
+          lc[idx] = tmpC.r; lc[idx + 1] = tmpC.g; lc[idx + 2] = tmpC.b;
+          tmpC.copy(fw.baseC).lerp(fw.tipC, f1).multiplyScalar(f1 * fade);
+          lc[idx + 3] = tmpC.r; lc[idx + 4] = tmpC.g; lc[idx + 5] = tmpC.b;
+        }
+        tmp1.copy(d).multiplyScalar(fw.radius * spd * easeAge); tmp1.y -= fw.radius * grav * easeAge * easeAge;
+        sp[i * 3] = tmp1.x; sp[i * 3 + 1] = tmp1.y; sp[i * 3 + 2] = tmp1.z;
+      }
+      fw.lines.geometry.attributes.position.needsUpdate = true;
+      fw.lines.geometry.attributes.color.needsUpdate = true;
+      fw.sparks.geometry.attributes.position.needsUpdate = true;
+      fw.sparks.material.uniforms.uOpacityMul.value = fade;
+    }
+  }
+
+  // ==================== 平面無厚度文字（Syne Bold / Montserrat / Outfit） ====================
+  function buildFlatText(data, material) {
+    const group = new THREE.Group();
+    for (const item of data.items) {
+      const sp = new THREE.ShapePath();
+      for (const c of item.cmds) {
+        if (c[0] === 'M') sp.moveTo(c[1], c[2]);
+        else if (c[0] === 'L') sp.lineTo(c[1], c[2]);
+        else if (c[0] === 'Q') sp.quadraticCurveTo(c[1], c[2], c[3], c[4]);
+        else if (c[0] === 'C') sp.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
+      }
+      const shapes = sp.toShapes(true);
+      if (shapes.length) group.add(new THREE.Mesh(new THREE.ShapeGeometry(shapes, 24), material));
+    }
+    const box = new THREE.Box3().setFromObject(group);
+    const center = box.getCenter(new THREE.Vector3());
+    group.children.forEach(m => { m.position.x -= center.x; m.position.y -= center.y; m.position.z = 0; });
+    const b2 = new THREE.Box3().setFromObject(group);
+    const spanX = Math.max(0.001, b2.max.x - b2.min.x), spanY = Math.max(0.001, b2.max.y - b2.min.y);
+    group.children.forEach(m => {
+      const pA = m.geometry.attributes.position;
+      const uvs = new Float32Array(pA.count * 2);
+      for (let i = 0; i < pA.count; i++) {
+        uvs[i * 2] = (pA.getX(i) + m.position.x - b2.min.x) / spanX;
+        uvs[i * 2 + 1] = (pA.getY(i) + m.position.y - b2.min.y) / spanY;
+      }
+      m.geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    });
+    return group;
+  }
+
+  function createFlatGoldMaterial() {
+    return new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { uOpacity: { value: 0 }, uBright: { value: 1.05 }, uSweep: { value: -0.25 } },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform float uOpacity, uBright, uSweep; varying vec2 vUv;
+        void main() {
+          vec3 topC = vec3(0.66, 0.86, 1.0);
+          vec3 midC = vec3(0.98, 0.82, 0.48);
+          vec3 botC = vec3(0.22, 0.54, 0.92);
+          vec3 col = vUv.y > 0.5 ? mix(midC, topC, smoothstep(0.5, 1.0, vUv.y)) : mix(botC, midC, smoothstep(0.0, 0.5, vUv.y));
+          float diag = vUv.x * 0.85 + vUv.y * 0.25;
+          float sweep = exp(-pow((diag - uSweep) / 0.13, 2.0));
+          col = mix(col, vec3(0.9, 0.97, 1.0), sweep * 0.55);
+          col *= (0.96 + 0.04 * sin(vUv.y * 90.0)) * uBright;
+          gl_FragColor = vec4(col, uOpacity);
+        }
+      `
+    });
+  }
+
+  // 高解析度零破損文字貼圖 + 香檳金漸層流光掃描材質（徹底取代小字 ShapeGeometry 三角剖分破洞）
+  function createSharpGoldTextMesh(text, fontSpec, letterSpacingPx, width, height, material) {
+    const c = document.createElement('canvas');
+    c.width = 2048;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = fontSpec;
+    ctx.fillStyle = '#ffffff';
+    // 手動逐字計算字距（確保 iOS Safari / Android / 桌機排版 100% 一致，不依賴 ctx.letterSpacing）
+    const gap = parseFloat(letterSpacingPx) || 0;
+    const chars = [...text];
+    const widths = chars.map(ch => ctx.measureText(ch).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + gap * (chars.length - 1);
+    let cursor = (c.width - totalW) * 0.5;
+    chars.forEach((ch, i) => {
+      ctx.fillText(ch, cursor, c.height / 2 + 4);
+      cursor += widths[i] + gap;
+    });
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+
+    material.uniforms.uMap = { value: tex };
+    material.fragmentShader = `
+      uniform sampler2D uMap;
+      uniform float uOpacity, uBright, uSweep;
+      varying vec2 vUv;
+      void main() {
+        vec4 s = texture2D(uMap, vUv);
+        if (s.a < 0.01) discard;
+        vec3 topC = vec3(1.0, 0.92, 0.7);
+        vec3 midC = vec3(0.95, 0.74, 0.36);
+        vec3 botC = vec3(0.68, 0.45, 0.17);
+        float gy = clamp((vUv.y - 0.34) / 0.32, 0.0, 1.0);
+        vec3 col = gy > 0.5 ? mix(midC, topC, smoothstep(0.5, 1.0, gy)) : mix(botC, midC, smoothstep(0.0, 0.5, gy));
+        float diag = vUv.x * 0.9 + gy * 0.18;
+        float sweep = exp(-pow((diag - uSweep) / 0.12, 2.0));
+        col = mix(col, vec3(1.0, 0.97, 0.86), sweep * 0.48);
+        gl_FragColor = vec4(col * uBright, s.a * uOpacity);
+      }
+    `;
+    material.needsUpdate = true;
+    return new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+  }
+
+  const BLESSING_PHRASES = [
+    '喜氣羊羊，福氣滿滿',
+    '羊眉吐氣，好運連連',
+    '羊羊得意，笑口常開',
+    '福氣羊溢，財源廣進',
+    '神采飛羊，步步高升',
+    '羊光燦爛，歲歲平安',
+    '羊帆啟航，一帆風順',
+    '咩有煩惱，快樂逍遙',
+    '羊年大吉，咩有問題',
+    '羊羊灑灑，輕鬆自在'
+  ];
+
+  function createBlessingCarouselMesh(phrases) {
+    const planeW = 5.6, planeH = 0.76;
+    const cw = 2048, ch = 280;
+    const PARTICLE_COUNT = 1800;
+    const smoothstep = (e0, e1, x) => {
+      const k = clamp01((x - e0) / (e1 - e0));
+      return k * k * (3 - 2 * k);
+    };
+
+    // 同時產生高解析清晰文字貼圖與對應筆畫的 3D 粒子座標陣列
+    const textures = [];
+    const phrasePoints = [];
+
+    for (const text of phrases) {
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '500 94px "PingFang TC", "Noto Sans TC", "Heiti TC", "Microsoft JhengHei", sans-serif';
+      ctx.shadowColor = 'rgba(245, 198, 108, 0.65)'; ctx.shadowBlur = 18;
+      ctx.fillStyle = '#fff6e4';
+      // 手動逐字計算字距，確保 iOS Safari 與桌機字距一致且居中不裁切
+      const chars = Array.from(text);
+      const spacing = 22;
+      const widths = chars.map((chItem) => ctx.measureText(chItem).width);
+      const totalW = widths.reduce((a, b) => a + b, 0) + spacing * Math.max(0, chars.length - 1);
+      let cursorX = (cw - totalW) / 2;
+      for (let i = 0; i < chars.length; i++) {
+        ctx.fillText(chars[i], cursorX + widths[i] / 2, ch / 2);
+        cursorX += widths[i] + spacing;
+      }
+
+      // 採樣文字筆畫像素，映射到與 plane 相同的區域座標
+      const img = ctx.getImageData(0, 0, cw, ch).data;
+      const samples = [];
+      for (let y = 16; y < ch - 16; y += 4) {
+        for (let x = 24; x < cw - 24; x += 5) {
+          if (img[(y * cw + x) * 4 + 3] > 140) {
+            samples.push([
+              (x / cw - 0.5) * planeW,
+              (0.5 - y / ch) * planeH,
+              (rand() - 0.5) * 0.08
+            ]);
+          }
+        }
+      }
+      const arr = new Float32Array(PARTICLE_COUNT * 3);
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const pt = samples.length > 0 ? samples[Math.floor(rand() * samples.length)] : [0, 0, 0];
+        arr[i * 3] = pt[0] + (rand() - 0.5) * 0.03;
+        arr[i * 3 + 1] = pt[1] + (rand() - 0.5) * 0.03;
+        arr[i * 3 + 2] = pt[2];
+      }
+      phrasePoints.push(arr);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      textures.push(tex);
+    }
+
+    const group = new THREE.Group();
+
+    // 1. 清晰文字展示層
+    const textMat = new THREE.MeshBasicMaterial({
+      map: textures[0],
+      transparent: true,
+      opacity: 0,
+      depthWrite: false
+    });
+    const textMesh = new THREE.Mesh(new THREE.PlaneGeometry(planeW, planeH), textMat);
+    textMesh.renderOrder = 2;
+    group.add(textMesh);
+
+    // 2. 粒子四散爆開／螺旋凝聚層（比照立體羊頭圖騰 Shader，共用同一組均勻四散雲座標實現零跳動銜接）
+    const pGeo = new THREE.BufferGeometry();
+    const posAttr = new THREE.BufferAttribute(new Float32Array(phrasePoints[0]), 3);
+    pGeo.setAttribute('position', posAttr);
+
+    const scatterArr = new Float32Array(PARTICLE_COUNT * 3);
+    const delays = new Float32Array(PARTICLE_COUNT);
+    const swirls = new Float32Array(PARTICLE_COUNT);
+    const sizes = new Float32Array(PARTICLE_COUNT);
+    const colors = new Float32Array(PARTICLE_COUNT * 3);
+    const cGold = new THREE.Color(0xffcd6b), cBright = new THREE.Color(0xe8f6ff), cAmber = new THREE.Color(0x3f96ff);
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      // 平均分散在整排 8 個字的 X 軸範圍上，並各自向外立體炸開（不匯聚在同一個點）
+      const slotX = ((i / PARTICLE_COUNT) - 0.5) * (planeW * 1.12);
+      const baseX = slotX + (rand() - 0.5) * 1.35;
+      const baseY = (rand() - 0.5) * 0.65;
+      const ang = (rand() * Math.PI * 2);
+      const rad = 0.55 + rand() * 1.45;
+      scatterArr[i * 3] = baseX + Math.cos(ang) * rad * 0.85;
+      scatterArr[i * 3 + 1] = baseY + Math.sin(ang) * rad * 0.72;
+      scatterArr[i * 3 + 2] = (rand() - 0.5) * 3.2;
+
+      delays[i] = Math.min(0.42, (i / PARTICLE_COUNT) * 0.14 + rand() * 0.28);
+      swirls[i] = (rand() * 2 - 1) * 1.55;
+      sizes[i] = rand() * 0.088 + 0.024;
+      const r = rand(), c = r < 0.48 ? cGold : r < 0.8 ? cBright : cAmber;
+      colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+    }
+    pGeo.setAttribute('aScatter', new THREE.BufferAttribute(scatterArr, 3));
+    pGeo.setAttribute('aDelay', new THREE.BufferAttribute(delays, 1));
+    pGeo.setAttribute('aSwirl', new THREE.BufferAttribute(swirls, 1));
+    pGeo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    pGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const pMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexColors: true,
+      uniforms: {
+        uProgress: { value: 0.0 },    // 線性時間進度 0 -> 1（由 Shader 依方向套用物理加減速）
+        uMode: { value: 0.0 },        // 0 = 凝聚成型（磁吸緩入緩出），1 = 爆開四散（爆炸高初速＋空氣阻力減速）
+        uAlpha: { value: 0.0 },
+        uDrift: { value: 0.0 }        // 飄浮呼吸微動
+      },
+      vertexShader: `
+        attribute vec3 aScatter;
+        attribute float aDelay;
+        attribute float aSwirl;
+        attribute float aSize;
+        varying vec3 vColor;
+        varying float vGlow;
+        uniform float uProgress;
+        uniform float uMode;
+        uniform float uDrift;
+
+        // 凝聚：柔和起動 -> 加速飛入 -> 磁吸式煞車定格（Quartic ease-in-out + 極微回彈）
+        float easeGather(float t) {
+          if (t < 0.42) {
+            float k = t / 0.42;
+            return 0.34 * k * k * k;
+          }
+          float k = (t - 0.42) / 0.58;
+          return 0.34 + 0.66 * (1.0 - pow(1.0 - k, 4.0));
+        }
+
+        // 爆開：爆炸瞬間高初速迸射 -> 空氣阻力指數減速 -> 餘燼輕盈懸停（Quintic ease-out）
+        float easeExplode(float t) {
+          return 1.0 - pow(1.0 - t, 4.6);
+        }
+
+        void main() {
+          vColor = color;
+          float span = max(0.38, 1.0 - aDelay);
+          float lp = clamp((uProgress - aDelay) / span, 0.0, 1.0);
+
+          // 凝聚時 formRatio: 0 -> 1；爆開時 formRatio: 1 -> 0（各自擁有正確的物理速度曲線！）
+          float gatherRatio = easeGather(lp);
+          float explodeOut = easeExplode(lp);
+          float formRatio = mix(gatherRatio, 1.0 - explodeOut, uMode);
+
+          // 爆開後期加入極輕微重力沉降與餘燼飄散感
+          vec3 driftOff = vec3(
+            sin(uDrift + aSwirl * 2.1) * 0.08,
+            cos(uDrift * 0.8 + aSwirl * 1.7) * 0.06,
+            0.0
+          ) * (1.0 - formRatio);
+          vec3 gravityDrop = vec3(0.0, -0.22 * explodeOut * explodeOut * uMode, 0.0);
+
+          vec3 sc = aScatter + driftOff + gravityDrop;
+          vec3 basePos = mix(sc, position, formRatio);
+
+          float arc = sin(formRatio * 3.14159265);
+          float rotAng = arc * aSwirl * mix(0.62, 0.85, uMode);
+          float ca = cos(rotAng), sa = sin(rotAng);
+          vec2 localXY = vec2(basePos.x - position.x, basePos.y - position.y);
+          vec2 swirled = mat2(ca, -sa, sa, ca) * localXY;
+          vec3 finalPos = vec3(
+            position.x + swirled.x,
+            position.y + swirled.y + sin(aSwirl * 3.0 + formRatio * 3.14159) * 0.28 * arc,
+            basePos.z + arc * aSwirl * 0.56
+          );
+
+          // 爆炸瞬間與高速飛行中粒子微幅增亮，落位與消散時柔和收斂
+          float speedBoost = mix(arc * 0.52, (1.0 - lp) * 0.65, uMode);
+          vGlow = mix(1.38, 0.88, formRatio) + speedBoost;
+          vec4 mv = modelViewMatrix * vec4(finalPos, 1.0);
+          gl_PointSize = clamp((aSize * vGlow * 235.0) / max(1.0, -mv.z), 1.3, 42.0);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vGlow;
+        uniform float uAlpha;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float d = length(uv) * 2.0;
+          if (d > 1.0) discard;
+          float core = exp(-d * d * 5.2);
+          float halo = exp(-d * d * 1.9) * 0.48;
+          gl_FragColor = vec4(vColor * (1.0 + core * 0.62), (core + halo) * uAlpha);
+        }
+      `
+    });
+    const particles = new THREE.Points(pGeo, pMat);
+    particles.renderOrder = 3;
+    group.add(particles);
+
+    let startIdx = Math.floor(Math.random() * phrases.length);
+    let currentIdx = -1;
+
+    group.userData = {
+      pickRandomStart() {
+        startIdx = Math.floor(Math.random() * phrases.length);
+        currentIdx = -1;
+        textMat.map = textures[startIdx];
+        textMat.opacity = 0;
+        posAttr.array.set(phrasePoints[startIdx]);
+        posAttr.needsUpdate = true;
+        pMat.uniforms.uProgress.value = 0;
+        pMat.uniforms.uMode.value = 0;
+        pMat.uniforms.uAlpha.value = 0;
+      },
+      hide() {
+        textMat.opacity = 0;
+        pMat.uniforms.uAlpha.value = 0;
+        group.visible = false;
+      },
+      updateCarousel(lt) {
+        const localT = lt - 0.25;
+        if (localT < 0) {
+          this.hide();
+          return;
+        }
+        group.visible = true;
+
+        const cycleDur = 5.35;     // 每句總週期 5.35 秒
+        const formEnd = 1.15;      // 0.00 -> 1.15s：粒子自透明浮現 -> 加速飛入 -> 磁吸煞車定格
+        const holdEnd = 4.00;      // 1.15 -> 4.00s：清晰展示閱讀（2.85s）
+        const explodeEnd = 4.98;   // 4.00 -> 4.98s：高初速爆炸四散 -> 阻力減速輕飄 -> 淡出消失
+        // 4.98 -> 5.35s：潔淨留白，下一句匯聚時再重新浮現
+
+        const step = Math.floor(localT / cycleDur);
+        const phase = localT - step * cycleDur;
+        const idx = (startIdx + step) % phrases.length;
+        if (idx !== currentIdx) {
+          currentIdx = idx;
+          textMat.map = textures[idx];
+          posAttr.array.set(phrasePoints[idx]);
+          posAttr.needsUpdate = true;
+        }
+
+        const masterFade = easeOutCubic(clamp01(localT / 0.35));
+        pMat.uniforms.uDrift.value = lt * 1.1;
+
+        if (phase < formEnd) {
+          // 凝聚成型（線性時間交給 Shader 的 easeGather 計算真實加速與煞車）
+          const u = phase / formEnd;
+          const appear = smoothstep(0.0, 0.2, u);
+          pMat.uniforms.uMode.value = 0.0;
+          pMat.uniforms.uProgress.value = u;
+          pMat.uniforms.uAlpha.value = masterFade * appear * lerp(0.98, 0.2, smoothstep(0.62, 1.0, u));
+          textMat.opacity = masterFade * smoothstep(0.54, 0.98, u);
+        } else if (phase < holdEnd) {
+          // 清晰停留閱讀，保留些微呼吸星光
+          pMat.uniforms.uMode.value = 0.0;
+          pMat.uniforms.uProgress.value = 1.0;
+          pMat.uniforms.uAlpha.value = masterFade * (0.14 + Math.sin(lt * 2.2) * 0.05);
+          textMat.opacity = masterFade;
+        } else if (phase < explodeEnd) {
+          // 爆炸四散（線性時間交給 Shader 的 easeExplode 計算高初速迸射與阻力減速）
+          const u = (phase - holdEnd) / (explodeEnd - holdEnd);
+          const fadeInBurst = lerp(0.32, 1.0, smoothstep(0.0, 0.14, u));
+          const fadeOutEnd = 1.0 - smoothstep(0.38, 1.0, u);
+          pMat.uniforms.uMode.value = 1.0;
+          pMat.uniforms.uProgress.value = u;
+          pMat.uniforms.uAlpha.value = masterFade * fadeInBurst * fadeOutEnd;
+          textMat.opacity = masterFade * (1.0 - smoothstep(0.0, 0.24, u));
+        } else {
+          // 粒子完全消失留白，等待下一句匯聚時再重新出現
+          pMat.uniforms.uMode.value = 1.0;
+          pMat.uniforms.uProgress.value = 1.0;
+          pMat.uniforms.uAlpha.value = 0.0;
+          textMat.opacity = 0.0;
+        }
+      }
+    };
+    group.userData.pickRandomStart();
+    return group;
+  }
+
+  // ==================== 5 秒粒子倒數數字採樣（以實際墨水邊界框 100% 精準置中） ====================
+  function sampleDigitPoints(digitStr, targetCount = 5200) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 512, 512);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 350px "SyneBold", sans-serif';
+    ctx.fillText(digitStr, 256, 256);
+    const img = ctx.getImageData(0, 0, 512, 512).data;
+    const edge = [], inner = [];
+    let minX = 512, maxX = 0, minY = 512, maxY = 0;
+    const on = (x, y) => x >= 0 && x < 512 && y >= 0 && y < 512 && img[(y * 512 + x) * 4 + 3] > 110;
+    for (let y = 2; y < 510; y += 2) {
+      for (let x = 2; x < 510; x += 2) {
+        if (!on(x, y)) continue;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (!on(x - 3, y) || !on(x + 3, y) || !on(x, y - 3) || !on(x, y + 3)) edge.push([x, y]);
+        else inner.push([x, y]);
+      }
+    }
+    // 使用實際可見像素幾何中心置中（徹底修正 Syne Bold 各數字基線與字寬視覺偏移）
+    const cx = (minX + maxX) * 0.5;
+    const cy = (minY + maxY) * 0.5;
+    const ws = 4.1 / 512;
+    const out = new Float32Array(targetCount * 3);
+    for (let i = 0; i < targetCount; i++) {
+      const useEdge = i < targetCount * 0.52;
+      const arr = useEdge ? edge : inner;
+      const [px, py] = arr[Math.floor(Math.random() * arr.length)];
+      out[i * 3] = (px - cx + (Math.random() - 0.5) * 1.8) * ws;
+      out[i * 3 + 1] = -(py - cy + (Math.random() - 0.5) * 1.8) * ws;
+      out[i * 3 + 2] = (Math.random() - 0.5) * (useEdge ? 0.18 : 0.32);
+    }
+    return out;
+  }
+
+  // ==================== 載入字體與組裝完整場景 ====================
+  await document.fonts.load('700 370px "SyneBold"');
+  await document.fonts.load('600 80px "MontserratSemi"');
+  await document.fonts.load('400 104px "OutfitSub"');
+  await document.fonts.ready;
+  const paths = {"y2028":{"totalWidth":6.309,"items":[{"char":"2","cmds":[["M",0.847,0.338],["L",0.847,0.338],["L",0.484,0.168],["L",0.473,0.224],["L",1.308,0.224],["L",1.308,0],["L",0.114,0],["L",0.114,0.224],["Q",0.316,0.316,0.477,0.381],["Q",0.638,0.446,0.75,0.498],["Q",0.862,0.551,0.922,0.606],["Q",0.981,0.661,0.981,0.728],["L",0.981,0.728],["Q",0.981,0.782,0.95,0.821],["Q",0.918,0.86,0.851,0.883],["Q",0.784,0.905,0.676,0.905],["L",0.676,0.905],["Q",0.535,0.905,0.449,0.85],["Q",0.363,0.795,0.358,0.701],["L",0.358,0.701],["L",0.076,0.701],["Q",0.069,0.831,0.14,0.93],["Q",0.211,1.028,0.347,1.084],["Q",0.484,1.14,0.67,1.14],["L",0.67,1.14],["Q",0.806,1.14,0.918,1.114],["Q",1.03,1.089,1.112,1.039],["Q",1.194,0.99,1.238,0.921],["Q",1.281,0.851,1.281,0.764],["L",1.281,0.764],["Q",1.281,0.697,1.257,0.642],["Q",1.232,0.587,1.179,0.538],["Q",1.127,0.488,1.044,0.44],["Q",0.961,0.392,0.847,0.338]]},{"char":"0","cmds":[["M",2.367,-0.027],["L",2.367,-0.027],["Q",2.156,-0.027,1.996,0.04],["Q",1.836,0.108,1.746,0.236],["Q",1.656,0.365,1.656,0.553],["L",1.656,0.553],["Q",1.656,0.741,1.746,0.872],["Q",1.836,1.004,1.996,1.071],["Q",2.156,1.138,2.367,1.138],["L",2.367,1.138],["Q",2.577,1.138,2.735,1.071],["Q",2.893,1.004,2.983,0.872],["Q",3.072,0.741,3.072,0.553],["L",3.072,0.553],["Q",3.072,0.365,2.983,0.236],["Q",2.893,0.108,2.735,0.04],["Q",2.577,-0.027,2.367,-0.027],["M",2.367,0.197],["L",2.367,0.197],["Q",2.481,0.197,2.574,0.239],["Q",2.667,0.28,2.722,0.36],["Q",2.776,0.439,2.776,0.553],["L",2.776,0.553],["Q",2.776,0.668,2.722,0.749],["Q",2.667,0.831,2.575,0.874],["Q",2.483,0.916,2.367,0.916],["L",2.367,0.916],["Q",2.252,0.916,2.158,0.874],["Q",2.064,0.831,2.008,0.75],["Q",1.952,0.67,1.952,0.553],["L",1.952,0.553],["Q",1.952,0.439,2.007,0.36],["Q",2.062,0.28,2.156,0.239],["Q",2.25,0.197,2.367,0.197]]},{"char":"2","cmds":[["M",4.178,0.338],["L",4.178,0.338],["L",3.815,0.168],["L",3.804,0.224],["L",4.639,0.224],["L",4.639,0],["L",3.445,0],["L",3.445,0.224],["Q",3.647,0.316,3.808,0.381],["Q",3.969,0.446,4.081,0.498],["Q",4.193,0.551,4.253,0.606],["Q",4.312,0.661,4.312,0.728],["L",4.312,0.728],["Q",4.312,0.782,4.281,0.821],["Q",4.249,0.86,4.182,0.883],["Q",4.115,0.905,4.007,0.905],["L",4.007,0.905],["Q",3.866,0.905,3.78,0.85],["Q",3.694,0.795,3.689,0.701],["L",3.689,0.701],["L",3.407,0.701],["Q",3.4,0.831,3.471,0.93],["Q",3.541,1.028,3.678,1.084],["Q",3.815,1.14,4.001,1.14],["L",4.001,1.14],["Q",4.137,1.14,4.249,1.114],["Q",4.361,1.089,4.443,1.039],["Q",4.525,0.99,4.568,0.921],["Q",4.612,0.851,4.612,0.764],["L",4.612,0.764],["Q",4.612,0.697,4.588,0.642],["Q",4.563,0.587,4.51,0.538],["Q",4.458,0.488,4.375,0.44],["Q",4.292,0.392,4.178,0.338]]},{"char":"7","cmds":[["M",6.038,0.865],["L",4.943,0.865],["L",4.943,1.113],["L",6.222,1.113],["L",6.222,0.865],["L",5.523,-0.336],["L",5.171,-0.336],["L",5.977,0.977],["L",6.038,0.865]]}]},"hny":{"totalWidth":4.77,"items":[{"char":"H","cmds":[["M",0.215,0],["L",0.176,0],["L",0.176,0.21],["L",0.215,0.21],["L",0.215,0],["M",0.067,0],["L",0.028,0],["L",0.028,0.21],["L",0.067,0.21],["L",0.067,0],["M",0.179,0.09],["L",0.064,0.09],["L",0.064,0.123],["L",0.179,0.123],["L",0.179,0.09]]},{"char":"A","cmds":[["M",0.427,0],["L",0.386,0],["L",0.481,0.21],["L",0.519,0.21],["L",0.614,0],["L",0.573,0],["L",0.492,0.189],["L",0.508,0.189],["L",0.427,0],["M",0.564,0.049],["L",0.43,0.049],["L",0.44,0.079],["L",0.554,0.079],["L",0.564,0.049]]},{"char":"P","cmds":[["M",0.825,0],["L",0.786,0],["L",0.786,0.21],["L",0.872,0.21],["Q",0.9,0.21,0.92,0.201],["Q",0.94,0.192,0.951,0.175],["Q",0.962,0.158,0.962,0.135],["L",0.962,0.135],["Q",0.962,0.112,0.951,0.095],["Q",0.94,0.079,0.92,0.07],["Q",0.9,0.061,0.872,0.061],["L",0.872,0.061],["L",0.807,0.061],["L",0.825,0.079],["L",0.825,0],["M",0.825,0.196],["L",0.825,0.075],["L",0.807,0.094],["L",0.87,0.094],["Q",0.896,0.094,0.909,0.105],["Q",0.922,0.115,0.922,0.135],["L",0.922,0.135],["Q",0.922,0.155,0.909,0.166],["Q",0.896,0.177,0.87,0.177],["L",0.87,0.177],["L",0.807,0.177],["L",0.825,0.196]]},{"char":"P","cmds":[["M",1.185,0],["L",1.146,0],["L",1.146,0.21],["L",1.232,0.21],["Q",1.26,0.21,1.28,0.201],["Q",1.3,0.192,1.311,0.175],["Q",1.321,0.158,1.321,0.135],["L",1.321,0.135],["Q",1.321,0.112,1.311,0.095],["Q",1.3,0.079,1.28,0.07],["Q",1.26,0.061,1.232,0.061],["L",1.232,0.061],["L",1.167,0.061],["L",1.185,0.079],["L",1.185,0],["M",1.185,0.196],["L",1.185,0.075],["L",1.167,0.094],["L",1.23,0.094],["Q",1.256,0.094,1.269,0.105],["Q",1.282,0.115,1.282,0.135],["L",1.282,0.135],["Q",1.282,0.155,1.269,0.166],["Q",1.256,0.177,1.23,0.177],["L",1.23,0.177],["L",1.167,0.177],["L",1.185,0.196]]},{"char":"Y","cmds":[["M",1.596,0],["L",1.557,0],["L",1.557,0.083],["L",1.566,0.059],["L",1.475,0.21],["L",1.516,0.21],["L",1.59,0.088],["L",1.566,0.088],["L",1.64,0.21],["L",1.678,0.21],["L",1.587,0.059],["L",1.596,0.083],["L",1.596,0]]},{"char":"N","cmds":[["M",2.115,0],["L",2.077,0],["L",2.077,0.21],["L",2.109,0.21],["L",2.24,0.048],["L",2.224,0.048],["L",2.224,0.21],["L",2.263,0.21],["L",2.263,0],["L",2.231,0],["L",2.099,0.162],["L",2.115,0.162],["L",2.115,0]]},{"char":"E","cmds":[["M",2.622,0],["L",2.465,0],["L",2.465,0.21],["L",2.618,0.21],["L",2.618,0.177],["L",2.504,0.177],["L",2.504,0.033],["L",2.622,0.033],["L",2.622,0],["M",2.605,0.091],["L",2.501,0.091],["L",2.501,0.123],["L",2.605,0.123],["L",2.605,0.091]]},{"char":"W","cmds":[["M",2.899,0],["L",2.857,0],["L",2.788,0.21],["L",2.828,0.21],["L",2.89,0.02],["L",2.87,0.02],["L",2.934,0.21],["L",2.97,0.21],["L",3.033,0.02],["L",3.014,0.02],["L",3.077,0.21],["L",3.114,0.21],["L",3.045,0],["L",3.003,0],["L",2.946,0.171],["L",2.957,0.171],["L",2.899,0]]},{"char":"Y","cmds":[["M",3.614,0],["L",3.575,0],["L",3.575,0.083],["L",3.584,0.059],["L",3.493,0.21],["L",3.534,0.21],["L",3.608,0.088],["L",3.584,0.088],["L",3.658,0.21],["L",3.696,0.21],["L",3.605,0.059],["L",3.614,0.083],["L",3.614,0]]},{"char":"E","cmds":[["M",4.02,0],["L",3.863,0],["L",3.863,0.21],["L",4.016,0.21],["L",4.016,0.177],["L",3.902,0.177],["L",3.902,0.033],["L",4.02,0.033],["L",4.02,0],["M",4.003,0.091],["L",3.899,0.091],["L",3.899,0.123],["L",4.003,0.123],["L",4.003,0.091]]},{"char":"A","cmds":[["M",4.219,0],["L",4.179,0],["L",4.274,0.21],["L",4.312,0.21],["L",4.407,0],["L",4.366,0],["L",4.285,0.189],["L",4.3,0.189],["L",4.219,0],["M",4.357,0.049],["L",4.223,0.049],["L",4.233,0.079],["L",4.346,0.079],["L",4.357,0.049]]},{"char":"R","cmds":[["M",4.617,0],["L",4.578,0],["L",4.578,0.21],["L",4.665,0.21],["Q",4.707,0.21,4.73,0.19],["Q",4.754,0.17,4.754,0.135],["L",4.754,0.135],["Q",4.754,0.112,4.743,0.096],["Q",4.733,0.079,4.713,0.07],["Q",4.693,0.061,4.665,0.061],["L",4.665,0.061],["L",4.6,0.061],["L",4.617,0.079],["L",4.617,0],["M",4.758,0],["L",4.716,0],["L",4.663,0.076],["L",4.704,0.076],["L",4.758,0],["M",4.617,0.196],["L",4.617,0.075],["L",4.6,0.093],["L",4.663,0.093],["Q",4.689,0.093,4.702,0.104],["Q",4.715,0.115,4.715,0.135],["L",4.715,0.135],["Q",4.715,0.155,4.702,0.166],["Q",4.689,0.177,4.663,0.177],["L",4.663,0.177],["L",4.6,0.177],["L",4.617,0.196]]}]}};
+
+  // 倒數粒子群組（與主角 ringsGroup 共用同一個幾何圓心 (0, 0.36, 0)！）
+  const CD_COUNT = 5200;
+  const digitSamples = ['5', '4', '3', '2', '1'].map(d => sampleDigitPoints(d, CD_COUNT));
+  const cdGroup = new THREE.Group();
+  cdGroup.position.set(0, 0.36, 0);
+  scene.add(cdGroup);
+
+  const cdPos = new Float32Array(CD_COUNT * 3);
+  const cdCol = new Float32Array(CD_COUNT * 3);
+  const cdSz = new Float32Array(CD_COUNT);
+  const cdScatter = new Float32Array(CD_COUNT * 3);
+  const cG = new THREE.Color(0xffcf72), cB = new THREE.Color(0xeef8ff), cA = new THREE.Color(0x358dff), cI = new THREE.Color(0x88ccff);
+  for (let i = 0; i < CD_COUNT; i++) {
+    cdPos[i * 3] = (Math.random() - 0.5) * 6;
+    cdPos[i * 3 + 1] = (Math.random() - 0.5) * 6;
+    cdPos[i * 3 + 2] = (Math.random() - 0.5) * 5;
+    const ang = Math.random() * Math.PI * 2, rad = 2.6 + Math.random() * 5.2;
+    cdScatter[i * 3] = Math.cos(ang) * rad;
+    cdScatter[i * 3 + 1] = Math.sin(ang) * rad;
+    cdScatter[i * 3 + 2] = (Math.random() - 0.5) * 4.5;
+    const p = Math.random(), cc = p < 0.48 ? cG : p < 0.78 ? cB : p < 0.92 ? cA : cI;
+    cdCol[i * 3] = cc.r; cdCol[i * 3 + 1] = cc.g; cdCol[i * 3 + 2] = cc.b;
+    cdSz[i] = i < CD_COUNT * 0.52 ? 0.08 + Math.random() * 0.11 : 0.055 + Math.random() * 0.085;
+  }
+  const cdGeo = new THREE.BufferGeometry();
+  cdGeo.setAttribute('position', new THREE.BufferAttribute(cdPos, 3));
+  cdGeo.setAttribute('color', new THREE.BufferAttribute(cdCol, 3));
+  cdGeo.setAttribute('aSize', new THREE.BufferAttribute(cdSz, 1));
+  const cdMat = createBokehPoints([0, 0, 0], [1, 1, 1], [0.1], 12.2, 0.98).material;
+  const cdPoints = new THREE.Points(cdGeo, cdMat);
+  cdPoints.position.set(0, 0, 0.12);
+  cdGroup.add(cdPoints);
+
+  // 5 顆秒數指示點（固定在倒數圓環正下方）
+  const tickPos = [], tickCol = [], tickSz = [];
+  for (let i = 0; i < 5; i++) { tickPos.push((i - 2) * 0.34, -2.38, 0.2); tickCol.push(0.4, 0.5, 0.65); tickSz.push(0.11); }
+  const cdTicks = createBokehPoints(tickPos, tickCol, tickSz, 12.2, 0.95);
+  cdGroup.add(cdTicks);
+
+  // ========== 單一連續主角圓環系統（從 0.0 秒倒數一路變形展開到無限循環，絕不消失硬切！） ==========
+  const ringsGroup = new THREE.Group();
+  ringsGroup.position.set(0, 0.36, 0);
+  ringsGroup.scale.setScalar(0.465);
+  const glassOuter = createGlassTorus(5.45, 0.11, 0, 0, 0, 0x5aaeff, 0.2);
+  const glassInner = createGlassTorus(3.45, 0.068, 0, 0, 0, 0xf5cf82, 0.16);
+  const goldWire = createGoldWireRing(4.36, 0.014, 0, 0, 0);
+  const orbitalStreams = createOrbitalStreams(30, 4.45, 2.35, [0, 0, 0], 2600, 0.44);
+
+  // 倒數進度弧線直接附著於主圓環 goldWire 軌道上（隨主環一起放大旋轉融入！）
+  const cdArcGeo = new THREE.TorusGeometry(4.36, 0.044, 12, 160, Math.PI * 2);
+  const cdArcMat = new THREE.MeshBasicMaterial({ color: 0x8cd0ff, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false });
+  const cdArc = new THREE.Mesh(cdArcGeo, cdArcMat);
+  cdArc.rotation.z = Math.PI * 0.5;
+  const cdHeadDot = createBokehPoints([0, 4.36, 0.12], [1, 0.96, 0.84], [0.55], 12.2, 0.98);
+
+  ringsGroup.add(glassOuter, glassInner, goldWire, orbitalStreams, cdArc, cdHeadDot);
+  ringsGroup.traverse((obj) => {
+    if (obj.isMesh || obj.isPoints) obj.renderOrder = 3;
+  });
+  scene.add(ringsGroup);
+
+  // 立體粒子光雕羊頭＋雙盤羊角
+  const monkeyGroup = createSculpturalRam();
+  scene.add(monkeyGroup);
+
+  // 平面無厚度文字（Syne Bold 2028 + Montserrat HAPPY NEW YEAR + Outfit www.shower.tw）
+  const text2028Mat = createFlatGoldMaterial();
+  text2028Mat.uniforms.uBright.value = 0.96;
+  const text2028 = buildFlatText(paths.y2028, text2028Mat);
+  text2028.scale.setScalar(0.94);
+  text2028.position.set(0, -0.1, 0.26);
+  text2028.traverse((obj) => { if (obj.isMesh) obj.renderOrder = 1; });
+  scene.add(text2028);
+
+  function createCrispLabelMesh(text, fontSpec, spacingPx, planeW, planeH) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 220;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = fontSpec;
+    ctx.shadowColor = 'rgba(90, 178, 255, 0.68)'; ctx.shadowBlur = 16;
+    ctx.fillStyle = '#e8f4ff';
+    const chars = Array.from(text);
+    const widths = chars.map((ch) => ctx.measureText(ch).width);
+    const totalW = widths.reduce((a, b) => a + b, 0) + spacingPx * Math.max(0, chars.length - 1);
+    let cursorX = (c.width - totalW) / 2;
+    for (let i = 0; i < chars.length; i++) {
+      ctx.fillText(chars[i], cursorX + widths[i] / 2, c.height / 2);
+      cursorX += widths[i] + spacingPx;
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(planeW, planeH), mat);
+    mesh.renderOrder = 2;
+    return mesh;
+  }
+
+  const wishText = createCrispLabelMesh('瑞亞科技祝您', '500 84px "PingFang TC", "Noto Sans TC", "Heiti TC", "Microsoft JhengHei", sans-serif', 28, 2.75, 0.58);
+  wishText.position.set(0, 1.72, 0.35);
+  scene.add(wishText);
+
+  const hnyMat = createFlatGoldMaterial();
+  hnyMat.uniforms.uBright.value = 1.08;
+  const hnyText = createSharpGoldTextMesh('HAPPY NEW YEAR', '600 96px "MontserratSemi", "Avenir Next", sans-serif', '42px', 5.4, 0.68, hnyMat);
+  hnyText.position.set(0, 1.25, 0.35);
+  hnyText.renderOrder = 2;
+  scene.add(hnyText);
+
+  const dividerGroup = new THREE.Group();
+  const divCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(-2.3, -1.3, 0.26), new THREE.Vector3(0, -1.3, 0.3), new THREE.Vector3(2.3, -1.3, 0.26)]);
+  const divMesh = new THREE.Mesh(new THREE.TubeGeometry(divCurve, 48, 0.0085, 8, false), createFiberMaterial(0x3c94ff, 0xf7cf78, 0.94, 0.5, 0.34, 0.14));
+  const divStar = createBokehPoints([0, -1.3, 0.32], [1, 0.95, 0.8], [0.2], 12.2, 0.95);
+  dividerGroup.add(divMesh, divStar);
+  scene.add(dividerGroup);
+
+  const subText = createBlessingCarouselMesh(BLESSING_PHRASES);
+  subText.position.set(0, -1.72, 0.28);
+  subText.renderOrder = 2;
+  scene.add(subText);
+
+  // 後方真實台灣百岳遠山稜線（由左至右：合歡山群峰 → 雪山主峰與圈谷 → 玉山群峰 → 大霸尖山 → 南湖大山）
+  const mountainBack = createMountainLayer(
+    [
+      [-10.2, 0.36], [-9.4, 0.56], [-8.8, 0.72], [-8.3, 0.68],
+      // 合歡山群峰（寬闊平緩的箭竹草原連峰）
+      [-7.75, 0.94], [-7.25, 0.98], [-6.85, 0.86], [-6.45, 1.06], [-5.95, 1.02], [-5.45, 0.82],
+      [-5.05, 0.72], [-4.65, 0.84],
+      // 雪山主峰與一號圈谷（凹弧冰河圈谷接陡峻主峰）
+      [-4.2, 1.12], [-3.85, 1.3], [-3.55, 1.24], [-3.22, 0.92], [-2.88, 0.98], [-2.45, 0.78],
+      [-2.0, 0.66],
+      // 玉山群峰（北峰緩坡 -> 玉山主峰雄偉三角峰 -> 玉山東峰尖銳岩壁）
+      [-1.55, 1.08], [-1.25, 1.16], [-0.95, 1.02], [-0.55, 1.38], [-0.15, 1.66], [0.18, 1.48],
+      [0.42, 1.28], [0.72, 1.5], [1.02, 1.24], [1.38, 0.96], [1.78, 0.84],
+      // 小霸尖山與大霸尖山（世紀奇峰：標誌性垂直酒桶狀岩塔平頂）
+      [2.2, 1.02], [2.42, 1.28], [2.62, 1.06], [2.85, 0.98],
+      [3.08, 1.02], [3.16, 1.46], [3.58, 1.47], [3.68, 1.02], [4.02, 0.9], [4.45, 0.76],
+      // 南湖大山（帝王之山：寬厚層階狀岩肩與群峰）
+      [4.95, 0.92], [5.4, 1.18], [5.85, 1.46], [6.28, 1.52], [6.65, 1.32], [7.05, 1.28],
+      [7.48, 1.04], [7.95, 0.86], [8.55, 0.72], [9.25, 0.56], [10.2, 0.38]
+    ],
+    0x2b6ec7, 0x82c6ff, 0.52, 0x040b21, 0.56, -0.045, -0.55, 0.1
+  );
+  scene.add(mountainBack);
+
+  // 中景真實台灣中低海拔稜線（不等距鞍部、緩脊、尖稜與崩壁微折角，襯托前方都市剪影）
+  const mountainMid = createMountainLayer(
+    [
+      [-10.2, 0.22], [-9.3, 0.38], [-8.6, 0.54], [-8.1, 0.48], [-7.55, 0.68], [-7.1, 0.62],
+      [-6.55, 0.46], [-6.15, 0.76], [-5.78, 0.86], [-5.42, 0.72], [-4.95, 0.44], [-4.52, 0.58],
+      [-4.12, 0.74], [-3.78, 0.68], [-3.35, 0.46], [-2.95, 0.52], [-2.52, 0.78], [-2.18, 0.72],
+      [-1.78, 0.48], [-1.35, 0.42], [-0.95, 0.64], [-0.58, 0.58], [-0.22, 0.44], [0.22, 0.52],
+      [0.65, 0.76], [1.02, 0.68], [1.38, 0.48], [1.82, 0.56], [2.25, 0.82], [2.62, 0.7],
+      [3.05, 0.46], [3.52, 0.58], [3.95, 0.74], [4.38, 0.62], [4.82, 0.88], [5.18, 0.94],
+      [5.55, 0.76], [6.05, 0.52], [6.52, 0.66], [7.02, 0.82], [7.48, 0.68], [8.02, 0.5],
+      [8.58, 0.62], [9.15, 0.48], [9.68, 0.34], [10.2, 0.24]
+    ],
+    0x4574ae, 0xd9b372, 0.56, 0x060d20, 0.62, 0.055, 0.12, 0.14
+  );
+  scene.add(mountainMid);
+
+  // 台灣各大知名地標 3D 光絲天際線
+  const skyline = createTaiwanSkyline();
+  skyline.position.set(0, -2.62, 0.85);
+  scene.add(skyline);
+
+  // 後製 Bloom（維持絲綢香檳金柔光而不泛白）
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.3, 0.38, 0.62);
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+
+  // ==================== 桌機橫式 / 手機直式 RWD 排版參數 ====================
+  function getLayoutConfig() {
+    const aspect = window.innerWidth / window.innerHeight;
+    const isPortrait = aspect < 0.92;
+    if (isPortrait) {
+      const camZ = Math.min(24.0, Math.max(17.5, 9.2 / aspect));
+      return {
+        isPortrait: true,
+        camZ,
+        cdCenterY: 0.6,
+        cdScale: 0.52,
+        ringBaseY: -0.18,
+        ringScale: 0.86,
+        monkeyY: 3.42,
+        monkeyScale: 1.06,
+        wishY: 2.02,
+        wishScale: 0.94,
+        hnyY: 1.56,
+        hnyScale: 0.96,
+        y2028Y: -0.05,
+        y2028Scale: 0.86,
+        divY: -1.24,
+        subY: -1.92,
+        subScale: 0.96,
+        skyY: -4.15,
+        skyScaleX: 0.56,
+        skyScaleY: 1.12,
+        fwSpreadX: 2.35,
+        fwBaseY: 2.45
+      };
+    }
+    const camZ = aspect >= 1.55 ? 12.6 : aspect >= 1.15 ? 14.2 : 16.4;
+    return {
+      isPortrait: false,
+      camZ,
+      cdCenterY: 0.36,
+      cdScale: 0.465,
+      ringBaseY: -0.22,
+      ringScale: 1.0,
+      monkeyY: 2.94,
+      monkeyScale: 0.92,
+      wishY: 1.72,
+      wishScale: 0.92,
+      hnyY: 1.25,
+      hnyScale: 1.0,
+      y2028Y: -0.1,
+      y2028Scale: 0.94,
+      divY: -1.24,
+      subY: -1.82,
+      subScale: 1.0,
+      skyY: -2.62,
+      skyScaleX: 1.0,
+      skyScaleY: 1.0,
+      fwSpreadX: 4.9,
+      fwBaseY: 1.85
+    };
+  }
+
+  let layout = getLayoutConfig();
+  let baseCamZ = layout.camZ;
+
+  function applyLayoutStatic() {
+    cdGroup.position.set(0, layout.cdCenterY, 0);
+    cdGroup.scale.setScalar(layout.isPortrait ? 1.08 : 1.0);
+    wishText.position.set(0, layout.wishY, 0.35);
+    wishText.scale.setScalar(layout.wishScale);
+    hnyText.position.set(0, layout.hnyY, 0.35);
+    hnyText.scale.setScalar(layout.hnyScale);
+    dividerGroup.position.set(0, layout.divY + 1.3, 0);
+    subText.position.set(0, layout.subY, 0.28);
+    subText.scale.setScalar(layout.subScale);
+    mountainBack.position.set(0, layout.skyY - 0.14, -0.55);
+    mountainBack.scale.set(layout.skyScaleX * 1.15, layout.skyScaleY * 0.68, 1);
+    mountainMid.position.set(0, layout.skyY - 0.18, 0.12);
+    mountainMid.scale.set(layout.skyScaleX * 1.1, layout.skyScaleY * 0.64, 1);
+    skyline.position.set(0, layout.skyY, 0.85);
+    skyline.scale.set(layout.skyScaleX, layout.skyScaleY, 1);
+  }
+  applyLayoutStatic();
+
+  window.addEventListener('resize', () => {
+    const w = window.innerWidth, h = window.innerHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    composer.setSize(w, h);
+    bloomPass.resolution.set(w, h);
+    layout = getLayoutConfig();
+    baseCamZ = layout.camZ;
+    applyLayoutStatic();
+  });
+
+  // 滑鼠／觸控微幅 3D 視差 + 手機陀螺儀微幅前後景深與角度
+  const pointer = { tx: 0, ty: 0, x: 0, y: 0 };
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
+    pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
+  }, { passive: true });
+
+  const gyro = { active: false, listening: false, baseBeta: null, baseGamma: null, tx: 0, ty: 0, x: 0, y: 0 };
+  function handleDeviceOrientation(e) {
+    if (e.gamma === null || e.beta === null) return;
+    if (gyro.baseBeta === null) {
+      gyro.baseBeta = e.beta;
+      gyro.baseGamma = e.gamma;
+    }
+    // 非常柔和的基準點漂移適應，避免換姿勢後角度卡在邊緣
+    gyro.baseBeta += (e.beta - gyro.baseBeta) * 0.008;
+    gyro.baseGamma += (e.gamma - gyro.baseGamma) * 0.008;
+
+    const dg = Math.max(-18, Math.min(18, e.gamma - gyro.baseGamma)) / 18;
+    const db = Math.max(-18, Math.min(18, e.beta - gyro.baseBeta)) / 18;
+    gyro.tx = dg;
+    gyro.ty = db;
+    gyro.active = true;
+  }
+
+  function startGyroListener() {
+    if (gyro.listening || typeof window.DeviceOrientationEvent === 'undefined') return;
+    gyro.listening = true;
+    window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
+  }
+
+  async function enableGyro() {
+    if (typeof window.DeviceOrientationEvent === 'undefined') return;
+    if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+      try {
+        const res = await window.DeviceOrientationEvent.requestPermission();
+        if (res === 'granted') startGyroListener();
+      } catch {}
+    } else {
+      startGyroListener();
+    }
+  }
+  // Android 與不需授權的裝置直接啟用陀螺儀
+  if (typeof window.DeviceOrientationEvent !== 'undefined' && typeof window.DeviceOrientationEvent.requestPermission !== 'function') {
+    startGyroListener();
+  }
+
+  // ==================== 動畫時間軸與觸發狀態 ====================
+  let started = false;
+  let elapsed = 0;
+  let paused = false;
+  let lastTs = 0;
+  let lastTickDigit = 0;
+  let triggered = {};
+  let loopFwTimer = 0;
+
+  function resetTimeline() {
+    sfx.stopCelebrationMusic();
+    subText.userData.pickRandomStart();
+    elapsed = 0;
+    lastTs = 0;
+    lastTickDigit = 0;
+    triggered = {};
+    loopFwTimer = 1.6;
+    for (let i = activeFireworks.length - 1; i >= 0; i--) {
+      scene.remove(activeFireworks[i].group);
+    }
+    activeFireworks.length = 0;
+  }
+
+  function updateCountdown(t) {
+    const showDigits = t < T_COUNTDOWN + 1.15;
+    cdGroup.visible = showDigits;
+
+    // 倒數 5 秒進度光弧直接沿著主角 ringsGroup 的軌道掃描 360°，5s 後柔和溶入主金線
+    const arcFade = t <= T_COUNTDOWN ? 1.0 : 1.0 - easeOutCubic(clamp01((t - T_COUNTDOWN) / 1.4));
+    cdArc.visible = arcFade > 0.01;
+    cdHeadDot.visible = arcFade > 0.01;
+    if (arcFade > 0.01) {
+      const pGlobal = clamp01(t / T_COUNTDOWN);
+      const arcAng = Math.PI * 0.5 - pGlobal * Math.PI * 2;
+      cdHeadDot.position.set(Math.cos(arcAng) * 4.36, Math.sin(arcAng) * 4.36, 0.12);
+      cdArcMat.opacity = 0.88 * arcFade;
+      cdArc.rotation.z = Math.PI * 0.5 - pGlobal * Math.PI * 2;
+      cdHeadDot.material.uniforms.uOpacityMul.value = arcFade;
+    }
+
+    if (!showDigits) return;
+
+    const fadeOut = t > T_COUNTDOWN ? 1 - easeOutCubic(clamp01((t - T_COUNTDOWN) / 0.92)) : 1;
+    const secIdx = Math.min(4, Math.floor(t));
+    const digit = 5 - secIdx;
+    const local = clamp01(t - secIdx);
+
+    if (t < T_COUNTDOWN && digit !== lastTickDigit) {
+      lastTickDigit = digit;
+      sfx.playTick(digit);
+    }
+
+    // 粒子凝聚 → 清晰置中停留 → 爆散轉換下一個數字（最後的「1」從 4.78s 連續單調爆開融入煙火，絕不重複跳回！）
+    const curArr = digitSamples[secIdx];
+    const prevArr = secIdx > 0 ? digitSamples[secIdx - 1] : null;
+    const posAttr = cdGeo.attributes.position;
+    const pArr = posAttr.array;
+
+    const converge = easeOutQuart(clamp01(local / 0.32));
+    const FINAL_BURST_START = 4.78;
+    const burst = secIdx === 4
+      ? (t >= FINAL_BURST_START ? easeOutQuart(clamp01((t - FINAL_BURST_START) / 1.25)) : 0)
+      : Math.max(0, easeInCubic((local - 0.78) / 0.22)) * 0.42;
+
+    for (let i = 0; i < CD_COUNT; i++) {
+      const ix = i * 3;
+      const sx = prevArr ? prevArr[ix] : cdScatter[ix];
+      const sy = prevArr ? prevArr[ix + 1] : cdScatter[ix + 1];
+      const sz = prevArr ? prevArr[ix + 2] : cdScatter[ix + 2];
+      let x = lerp(sx, curArr[ix], converge);
+      let y = lerp(sy, curArr[ix + 1], converge);
+      let z = lerp(sz, curArr[ix + 2], converge);
+      if (burst > 0) {
+        const bx = secIdx === 4 ? 1.55 : 1.35;
+        const by = secIdx === 4 ? 1.35 : 1.2;
+        x = lerp(x, cdScatter[ix] * bx, burst);
+        y = lerp(y, cdScatter[ix + 1] * by, burst);
+        z = lerp(z, cdScatter[ix + 2] * 1.4, burst);
+      }
+      pArr[ix] = x; pArr[ix + 1] = y; pArr[ix + 2] = z;
+    }
+    posAttr.needsUpdate = true;
+    const holdPulse = t < T_COUNTDOWN ? (0.88 + 0.12 * Math.sin(local * Math.PI)) : 0.88;
+    cdMat.uniforms.uOpacityMul.value = fadeOut * holdPulse;
+
+    // 指示星點隨倒數結束同步淡出
+    const tickFade = t > T_COUNTDOWN ? 1 - easeOutCubic(clamp01((t - T_COUNTDOWN) / 0.6)) : 1;
+    const tc = cdTicks.geometry.attributes.color.array;
+    const ts = cdTicks.geometry.attributes.aSize.array;
+    for (let i = 0; i < 5; i++) {
+      const active = i === secIdx && t < T_COUNTDOWN;
+      const done = i < secIdx || t >= T_COUNTDOWN;
+      tc[i * 3] = active ? 1.0 : done ? 0.96 : 0.34;
+      tc[i * 3 + 1] = active ? 0.96 : done ? 0.75 : 0.44;
+      tc[i * 3 + 2] = active ? 0.84 : done ? 0.36 : 0.58;
+      ts[i] = active ? 0.22 : done ? 0.12 : 0.09;
+    }
+    cdTicks.geometry.attributes.color.needsUpdate = true;
+    cdTicks.geometry.attributes.aSize.needsUpdate = true;
+    cdTicks.material.uniforms.uOpacityMul.value = tickFade;
+  }
+
+  function updateScene(t, dt) {
+    // 視差平滑（桌機使用滑鼠，手機優先使用陀螺儀多層次裸眼 3D 視差）
+    pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 4.8);
+    pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 4.8);
+    gyro.x += (gyro.tx - gyro.x) * Math.min(1, dt * 4.4);
+    gyro.y += (gyro.ty - gyro.y) * Math.min(1, dt * 4.4);
+    const px = gyro.active ? gyro.x : pointer.x;
+    const py = gyro.active ? gyro.y : pointer.y;
+
+    // 更新光纖脈衝流動（全程連續不中斷）
+    for (const fm of fiberMats) {
+      fm.uniforms.uHead.value = ((fm.uniforms.uBaseHead.value + t * fm.uniforms.uSpeed.value) % 1 + 1) % 1;
+    }
+    globalDust.rotation.y = t * 0.018;
+
+    updateCountdown(t);
+
+    // 音效事件觸發
+    if (t >= T_COUNTDOWN && !triggered.s01) {
+      triggered.s01 = true;
+      sfx.playSwell(2.1);
+      spawnFirework(0, layout.cdCenterY, -3.8, layout.isPortrait ? 3.2 : 3.6, 0, true, 0.56);
+    }
+    if (t >= T_S01_END && !triggered.s02) {
+      triggered.s02 = true;
+      sfx.playShimmer();
+    }
+    if (t >= T_S02_END && !triggered.s03) {
+      triggered.s03 = true;
+      sfx.playRevealChord();
+      spawnFirework(-layout.fwSpreadX, layout.fwBaseY, -5.0, layout.isPortrait ? 2.6 : 3.1, 0, true, 0.72);
+      spawnFirework(layout.fwSpreadX, layout.fwBaseY - 0.05, -4.9, layout.isPortrait ? 2.65 : 3.2, 1, true, 0.64);
+    }
+    if (t >= T_S02_END + 0.5 && !triggered.music) {
+      triggered.music = true;
+      sfx.startCelebrationMusic();
+    }
+    if (t >= T_S02_END + 0.75 && !triggered.s03b) {
+      triggered.s03b = true;
+      spawnFirework(-layout.fwSpreadX * 0.72, layout.fwBaseY + 0.65, -5.8, layout.isPortrait ? 2.1 : 2.5, 2, true, 0.48);
+      spawnFirework(layout.fwSpreadX * 0.76, layout.fwBaseY + 0.5, -5.6, layout.isPortrait ? 2.15 : 2.5, 3, true, 0.46);
+    }
+
+    // ========== 全程唯一連續的主角圓環：永遠可見、連續變形 ==========
+    ringsGroup.visible = true;
+    const baseSpinZ = t * 0.045;
+    let camX = 0, camY = 0.06, camZ = baseCamZ, lookY = 0.06;
+    const rs = layout.ringScale;
+
+    if (t < T_COUNTDOWN) {
+      // S00：正對鏡頭的完美倒數圓環（與絕對置中的 5→1 共享圓心 (0, layout.cdCenterY, 0)）
+      const p = t / T_COUNTDOWN;
+      ringsGroup.position.set(0, layout.cdCenterY, 0);
+      ringsGroup.scale.setScalar(layout.cdScale + Math.sin(t * Math.PI * 2) * 0.004);
+      ringsGroup.rotation.set(0, 0, 0);
+
+      glassOuter.rotation.set(0, 0, baseSpinZ);
+      glassInner.rotation.set(0, 0, -baseSpinZ * 1.2);
+      goldWire.rotation.set(0, 0, 0);
+      orbitalStreams.rotation.set(0, 0, baseSpinZ * 1.6);
+      setGroupOpacity(ringsGroup, lerp(0.85, 1.0, p));
+
+      monkeyGroup.visible = false;
+      text2028Mat.uniforms.uOpacity.value = 0;
+      hnyMat.uniforms.uOpacity.value = 0;
+      wishText.material.opacity = 0;
+      dividerGroup.visible = false;
+      subText.userData.hide();
+      setGroupOpacity(mountainBack, lerp(0.24, 0.42, p));
+      setGroupOpacity(mountainMid, lerp(0.3, 0.48, p));
+      setGroupOpacity(skyline, lerp(0.55, 0.9, p));
+      camZ = baseCamZ - 0.55 + p * 0.35;
+    } else if (t < T_S01_END) {
+      // S01：同一個倒數圓環直接放大、向後傾倒旋轉成 3D 立體星河舞台！
+      const u = easeInOutCubic((t - T_COUNTDOWN) / (T_S01_END - T_COUNTDOWN));
+      ringsGroup.position.set(0, lerp(layout.cdCenterY, -0.02, u), lerp(0, -0.25, u));
+      ringsGroup.scale.setScalar(lerp(layout.cdScale, 0.88 * rs, u));
+      ringsGroup.rotation.set(lerp(0, 0.62, u), lerp(0, 0.3, u), lerp(0, -0.05, u));
+
+      glassOuter.rotation.set(0, lerp(0, 0.08, u), baseSpinZ);
+      glassInner.rotation.set(lerp(0, 0.12, u), lerp(0, -0.14, u), -baseSpinZ * 1.2);
+      goldWire.rotation.set(0, lerp(0, 0.06, u), baseSpinZ * 0.6);
+      orbitalStreams.rotation.set(0, 0, baseSpinZ * 1.4);
+      setGroupOpacity(ringsGroup, 1.0);
+
+      // S01 後半段提前浮現四散金粉粒子，開始往星環中央漩渦盤旋集合！
+      const preGather = clamp01((t - (T_COUNTDOWN + 1.25)) / (T_S01_END - (T_COUNTDOWN + 1.25)));
+      if (preGather > 0) {
+        monkeyGroup.visible = true;
+        monkeyGroup.scale.setScalar(layout.isPortrait ? 1.04 : 1.0);
+        monkeyGroup.position.set(-0.08, 0.02, 0.1);
+        monkeyGroup.rotation.set(0.04, lerp(-0.42, -0.32, preGather), 0.02);
+        monkeyGroup.userData.setFormation(preGather * 0.24, easeOutCubic(preGather) * 0.9);
+      } else {
+        monkeyGroup.visible = false;
+      }
+      text2028Mat.uniforms.uOpacity.value = 0;
+      hnyMat.uniforms.uOpacity.value = 0;
+      wishText.material.opacity = 0;
+      dividerGroup.visible = false;
+      subText.userData.hide();
+      setGroupOpacity(mountainBack, 0.42);
+      setGroupOpacity(mountainMid, 0.5);
+      setGroupOpacity(skyline, 0.95);
+      camX = Math.sin(u * Math.PI * 0.5) * (layout.isPortrait ? 0.35 : 0.7);
+      camY = Math.sin(u * Math.PI * 0.5) * 0.22;
+      camZ = lerp(baseCamZ - 0.2, baseCamZ - 1.1, u);
+    } else if (t < T_S02_END) {
+      // S02：同一組星環繼續流轉收斂傾角，四散粒子分層凝聚：頭耳 → 軀幹四肢 → 經典捲尾一筆收尾！
+      const u = easeInOutCubic((t - T_S01_END) / (T_S02_END - T_S01_END));
+      const rawU = clamp01((t - T_S01_END) / (T_S02_END - T_S01_END));
+      ringsGroup.position.set(0, lerp(-0.02, layout.ringBaseY * 0.65, u), lerp(-0.25, -0.38, u));
+      ringsGroup.scale.setScalar(lerp(0.88 * rs, 0.96 * rs, u));
+      ringsGroup.rotation.set(lerp(0.62, 1.08, u), lerp(0.3, 0.12, u), lerp(-0.05, -0.06, u));
+
+      glassOuter.rotation.set(0, 0.08, baseSpinZ);
+      glassInner.rotation.set(0.12, -0.14, -baseSpinZ * 1.1);
+      goldWire.rotation.set(0, 0.06, baseSpinZ * 0.7);
+      orbitalStreams.rotation.set(0, 0, baseSpinZ * 1.1);
+      setGroupOpacity(ringsGroup, 1.0);
+
+      monkeyGroup.visible = true;
+      monkeyGroup.scale.setScalar(lerp(1.0, 1.24, easeOutCubic(clamp01(rawU / 0.85))) * (layout.isPortrait ? 1.04 : 1.0));
+      monkeyGroup.position.set(-0.08, lerp(0.02, 0.2, u), 0.1);
+      monkeyGroup.rotation.set(0.04, lerp(-0.32, -0.1, u), 0.02);
+      monkeyGroup.userData.setFormation(lerp(0.24, 1.0, clamp01(rawU / 0.94)), lerp(0.9, 1.0, rawU));
+
+      text2028Mat.uniforms.uOpacity.value = 0;
+      hnyMat.uniforms.uOpacity.value = 0;
+      wishText.material.opacity = 0;
+      dividerGroup.visible = false;
+      subText.userData.hide();
+      camX = lerp(layout.isPortrait ? 0.35 : 0.7, -0.18, u);
+      camY = lerp(0.22, 0.08, u);
+      camZ = lerp(baseCamZ - 1.1, baseCamZ - 0.55, u);
+    } else if (t < T_S03_END) {
+      // S03：同一組星環平滑放平環抱腰際，金猴躍升頂端，平面 2028 綻放！
+      const u = easeOutCubic((t - T_S02_END) / (T_S03_END - T_S02_END));
+      ringsGroup.position.set(0, lerp(layout.ringBaseY * 0.65, layout.ringBaseY, u), lerp(-0.38, -0.45, u));
+      ringsGroup.scale.setScalar(lerp(0.96 * rs, rs, u));
+      ringsGroup.rotation.set(lerp(1.08, 1.4, u), lerp(0.12, 0.06, u), -0.06);
+
+      glassOuter.rotation.set(0, 0.08, baseSpinZ);
+      glassInner.rotation.set(0.12, -0.14, -baseSpinZ * 1.05);
+      goldWire.rotation.set(0, 0.06, baseSpinZ * 0.7);
+      orbitalStreams.rotation.set(0, 0, baseSpinZ * 0.9);
+      setGroupOpacity(ringsGroup, 1.0);
+
+      monkeyGroup.visible = true;
+      monkeyGroup.scale.setScalar(lerp(1.24, layout.monkeyScale, u));
+      monkeyGroup.position.set(0, lerp(0.2, layout.monkeyY, u), lerp(0.1, -0.05, u));
+      monkeyGroup.rotation.set(0.02, 0, 0);
+      monkeyGroup.userData.setFormation(1.0, 0.98);
+
+      text2028Mat.uniforms.uOpacity.value = easeOutCubic(clamp01((t - T_S02_END) / 0.65));
+      text2028Mat.uniforms.uSweep.value = lerp(-0.3, 1.3, clamp01((t - T_S02_END) / 1.9));
+      text2028.position.set(0, layout.y2028Y, 0.26);
+      text2028.scale.setScalar(lerp(layout.y2028Scale * 0.93, layout.y2028Scale, u));
+      hnyMat.uniforms.uOpacity.value = easeOutCubic(clamp01((t - T_S02_END - 0.85) / 0.85));
+      hnyMat.uniforms.uSweep.value = lerp(-0.2, 1.25, clamp01((t - T_S02_END - 0.85) / 1.5));
+      wishText.material.opacity = easeOutCubic(clamp01((t - T_S02_END - 1.15) / 0.85));
+      dividerGroup.visible = false;
+      subText.userData.hide();
+
+      const shake = Math.max(0, 1 - (t - T_S02_END) / 0.45) * 0.12;
+      camX = lerp(-0.18, 0, u) + Math.sin(t * 48) * shake;
+      camY = 0.08 + Math.cos(t * 40) * shake;
+      camZ = lerp(baseCamZ - 0.55, baseCamZ, u);
+    } else {
+      // S04：同一組星環一鏡到底進入呼吸式無縫循環！
+      const lt = t - T_S03_END;
+      const reveal = easeOutCubic(clamp01(lt / 1.0));
+      ringsGroup.position.set(0, layout.ringBaseY + Math.sin(lt * 0.5) * 0.045, -0.45);
+      ringsGroup.scale.setScalar(rs);
+      ringsGroup.rotation.set(1.4 + Math.sin(lt * 0.25) * 0.025, 0.06 + Math.cos(lt * 0.22) * 0.03, -0.06);
+
+      glassOuter.rotation.set(0, 0.08, baseSpinZ);
+      glassInner.rotation.set(0.12, -0.14, -baseSpinZ * 1.05);
+      goldWire.rotation.set(0, 0.06, baseSpinZ * 0.7);
+      orbitalStreams.rotation.set(0, 0, baseSpinZ * 0.9);
+      setGroupOpacity(ringsGroup, 1.0);
+
+      monkeyGroup.visible = true;
+      monkeyGroup.scale.setScalar(layout.monkeyScale + Math.sin(lt * 1.1) * 0.025);
+      monkeyGroup.position.set(Math.sin(lt * 0.45) * 0.04, layout.monkeyY + Math.sin(lt * 0.9) * 0.06, -0.05);
+      monkeyGroup.rotation.set(0.03 + Math.sin(lt * 0.48) * 0.06, Math.sin(lt * 0.65) * 0.24, Math.sin(lt * 0.42) * 0.035);
+      monkeyGroup.userData.setFormation(1.0, 0.94 + Math.sin(lt * 1.6) * 0.06);
+
+      const sweepCycle = (lt % 4.6) / 2.2;
+      text2028Mat.uniforms.uOpacity.value = 1.0;
+      text2028Mat.uniforms.uSweep.value = sweepCycle <= 1 ? lerp(-0.35, 1.35, sweepCycle) : -0.5;
+      text2028.position.set(0, layout.y2028Y, 0.26);
+      text2028.scale.setScalar(layout.y2028Scale);
+
+      hnyMat.uniforms.uOpacity.value = 1.0;
+      hnyMat.uniforms.uSweep.value = sweepCycle <= 1 ? lerp(-0.35, 1.35, sweepCycle) : 0.45;
+      wishText.material.opacity = 1.0;
+
+      dividerGroup.visible = true;
+      dividerGroup.scale.x = easeOutCubic(clamp01(lt / 0.85));
+      setGroupOpacity(dividerGroup, reveal);
+      subText.userData.updateCarousel(lt);
+
+      setGroupOpacity(mountainBack, 0.44);
+      setGroupOpacity(mountainMid, 0.52);
+      setGroupOpacity(skyline, 0.96);
+
+      loopFwTimer -= dt;
+      if (loopFwTimer <= 0) {
+        const side = Math.random() > 0.5 ? 1 : -1;
+        const fx = layout.isPortrait ? side * (1.5 + Math.random() * 1.35) : side * (3.8 + Math.random() * 1.8);
+        const fy = layout.isPortrait ? (2.5 + Math.random() * 1.8) : (1.4 + Math.random() * 1.2);
+        spawnFirework(fx, fy, -5.0 - Math.random() * 1.2, layout.isPortrait ? 2.1 + Math.random() * 0.6 : 2.4 + Math.random() * 0.8, null, true, 0.46);
+        loopFwTimer = 2.2 + Math.random() * 1.6;
+      }
+
+      camX = Math.sin(lt * 0.28) * (layout.isPortrait ? 0.18 : 0.28);
+      camY = 0.08 + Math.cos(lt * 0.24) * 0.12;
+      camZ = baseCamZ + Math.sin(lt * 0.2) * 0.22;
+    }
+
+    // 嚴格防護：透明度接近 0 時完全隱藏 2027 與 HAPPY NEW YEAR，避免深度或殘影干擾倒數畫面
+    text2028.visible = text2028Mat.uniforms.uOpacity.value > 0.005;
+    hnyText.visible = hnyMat.uniforms.uOpacity.value > 0.005;
+    wishText.visible = wishText.material.opacity > 0.005;
+
+    // 多層次 3D 裸眼視差（依前景／中景／遠景產生明顯但優雅的立體景深分離）
+    const gZ = gyro.active ? py * 0.72 : 0;
+    const pRotY = px * (gyro.active ? 0.115 : 0.085);
+    const pRotX = py * (gyro.active ? 0.075 : 0.055);
+
+    // 中景星環與立體羊頭雕塑隨視角轉動（大幅加強羊頭左右擺頭與上下仰俯的 3D 立體視差）
+    ringsGroup.rotation.x += pRotX;
+    ringsGroup.rotation.y += pRotY;
+    monkeyGroup.rotation.y += pRotY * 3.4;
+    monkeyGroup.rotation.x += pRotX * 2.2;
+    monkeyGroup.rotation.z -= px * (gyro.active ? 0.06 : 0.045);
+    monkeyGroup.position.x += px * 0.2;
+
+    // 前景文字微浮動（與中景星環拉開立體空間差）
+    text2028.position.x = px * 0.16;
+    hnyText.position.x = px * 0.2;
+    wishText.position.x = px * 0.18;
+    subText.position.x = px * 0.1;
+
+    // 遠景山巒與前方城市剪影分層視差（明顯拉開山脈與大樓之間的前後相對位移）
+    mountainBack.position.x = -px * 0.05;
+    mountainMid.position.x = -px * 0.16;
+    skyline.position.x = -px * 0.46;
+    globalDust.rotation.x = -py * 0.035;
+
+    camera.position.set(camX + px * (gyro.active ? 0.78 : 1.05), camY - py * (gyro.active ? 0.48 : 0.58), camZ + gZ);
+    camera.lookAt(px * (gyro.active ? 0.16 : 0.2), lookY - py * 0.12, 0);
+
+    updateFireworks(dt);
+  }
+
+  // ==================== UI 互動綁定（單一按鈕同時授權音效與陀螺儀並開始播放） ====================
+  const entryOverlay = document.getElementById('entryOverlay');
+  const btnStart = document.getElementById('btnStart');
+
+  btnStart.addEventListener('click', async () => {
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'start_animation', {
+        event_category: 'engagement',
+        event_label: 'entry_start_button'
+      });
+    }
+    // 必須於同步點擊手勢內同時呼叫音效解鎖、MP3 預解鎖與 iOS 陀螺儀權限請求
+    const audioTask = sfx.setEnabled(true);
+    sfx.unlockBgm();
+    const gyroTask = enableGyro();
+    await Promise.allSettled([audioTask, gyroTask]);
+
+    started = true;
+    paused = false;
+    entryOverlay.classList.add('hidden');
+    resetTimeline();
+  });
+
+  document.getElementById('btnReplay').addEventListener('click', () => {
+    if (!started) {
+      btnStart.click();
+      return;
+    }
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', 'replay_animation', {
+        event_category: 'engagement',
+        event_label: 'bottom_replay_icon'
+      });
+    }
+    // Reload 時同步確保 AudioContext 與 MP3 皆維持解鎖，並即時播放第一聲倒數 5
+    sfx.setEnabled(true);
+    sfx.unlockBgm();
+    enableGyro();
+    paused = false;
+    resetTimeline();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && sfx.enabled) {
+      sfx.ensureActive();
+    }
+  });
+
+  // 載入後先渲染第 0 幀靜態星空背景，並在 1 秒後將開場標題 2026 由上往下滑動切換為 2027
+  document.getElementById('loader').classList.add('done');
+  const yearReel = document.getElementById('yearReel');
+  if (yearReel) {
+    setTimeout(() => yearReel.classList.add('is-2027'), 1000);
+  }
+  updateScene(0, 0.016);
+  cdMat.uniforms.uOpacityMul.value = 0;
+  cdArc.visible = false;
+  cdHeadDot.visible = false;
+  cdTicks.material.uniforms.uOpacityMul.value = 0;
+
+  function animate(ts) {
+    requestAnimationFrame(animate);
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    if (started && !paused) {
+      elapsed += dt;
+      updateScene(elapsed, dt);
+    } else if (!started) {
+      // 開場畫面待機：保持背景星空微光緩慢呼吸，不偷跑倒數
+      globalDust.rotation.y += dt * 0.025;
+      for (const fm of fiberMats) {
+        fm.uniforms.uHead.value = ((fm.uniforms.uBaseHead.value + ts * 0.00025 * fm.uniforms.uSpeed.value) % 1 + 1) % 1;
+      }
+      ringsGroup.rotation.z += dt * 0.02;
+    }
+    composer.render();
+  }
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>
