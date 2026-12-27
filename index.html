@@ -296,7 +296,7 @@
   import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-  const APP_VERSION = 'v1.9.3';
+  const APP_VERSION = 'v1.9.4';
   console.log(`[2027 Happy New Year] ${APP_VERSION} — shower220`);
 
   // 時間軸設定（秒）：一鏡到底 5s 倒數 → 圓環連續旋轉展開 → 粒子羊頭匯聚 → 2028 揭幕 → S04 無縫循環
@@ -1704,9 +1704,10 @@
       blending: THREE.AdditiveBlending,
       vertexColors: true,
       uniforms: {
-        uForm: { value: 0.0 },        // 0 = 平均分散爆開成滿版星塵雲，1 = 凝聚成文字筆畫
+        uProgress: { value: 0.0 },    // 線性時間進度 0 -> 1（由 Shader 依方向套用物理加減速）
+        uMode: { value: 0.0 },        // 0 = 凝聚成型（磁吸緩入緩出），1 = 爆開四散（爆炸高初速＋空氣阻力減速）
         uAlpha: { value: 0.0 },
-        uDrift: { value: 0.0 }        // 炸開飄浮時的微幅呼吸位移
+        uDrift: { value: 0.0 }        // 飄浮呼吸微動
       },
       vertexShader: `
         attribute vec3 aScatter;
@@ -1715,33 +1716,60 @@
         attribute float aSize;
         varying vec3 vColor;
         varying float vGlow;
-        uniform float uForm;
+        uniform float uProgress;
+        uniform float uMode;
         uniform float uDrift;
+
+        // 凝聚：柔和起動 -> 加速飛入 -> 磁吸式煞車定格（Quartic ease-in-out + 極微回彈）
+        float easeGather(float t) {
+          if (t < 0.42) {
+            float k = t / 0.42;
+            return 0.34 * k * k * k;
+          }
+          float k = (t - 0.42) / 0.58;
+          return 0.34 + 0.66 * (1.0 - pow(1.0 - k, 4.0));
+        }
+
+        // 爆開：爆炸瞬間高初速迸射 -> 空氣阻力指數減速 -> 餘燼輕盈懸停（Quintic ease-out）
+        float easeExplode(float t) {
+          return 1.0 - pow(1.0 - t, 4.6);
+        }
+
         void main() {
           vColor = color;
-          float span = max(0.32, 1.0 - aDelay);
-          float lp = clamp((uForm - aDelay) / span, 0.0, 1.0);
-          float eased = 1.0 - pow(1.0 - lp, 3.0);
+          float span = max(0.38, 1.0 - aDelay);
+          float lp = clamp((uProgress - aDelay) / span, 0.0, 1.0);
 
-          // 比照羊頭圖騰：四散雲 <-> 文字筆畫之間帶有 3D 螺旋弧線與前後景深
-          vec3 sc = aScatter + vec3(
+          // 凝聚時 formRatio: 0 -> 1；爆開時 formRatio: 1 -> 0（各自擁有正確的物理速度曲線！）
+          float gatherRatio = easeGather(lp);
+          float explodeOut = easeExplode(lp);
+          float formRatio = mix(gatherRatio, 1.0 - explodeOut, uMode);
+
+          // 爆開後期加入極輕微重力沉降與餘燼飄散感
+          vec3 driftOff = vec3(
             sin(uDrift + aSwirl * 2.1) * 0.08,
             cos(uDrift * 0.8 + aSwirl * 1.7) * 0.06,
             0.0
-          ) * (1.0 - eased);
-          vec3 basePos = mix(sc, position, eased);
-          float arc = sin(eased * 3.14159265) * (1.0 - eased * 0.3);
-          float rotAng = arc * aSwirl * 0.65;
+          ) * (1.0 - formRatio);
+          vec3 gravityDrop = vec3(0.0, -0.22 * explodeOut * explodeOut * uMode, 0.0);
+
+          vec3 sc = aScatter + driftOff + gravityDrop;
+          vec3 basePos = mix(sc, position, formRatio);
+
+          float arc = sin(formRatio * 3.14159265);
+          float rotAng = arc * aSwirl * mix(0.62, 0.85, uMode);
           float ca = cos(rotAng), sa = sin(rotAng);
           vec2 localXY = vec2(basePos.x - position.x, basePos.y - position.y);
           vec2 swirled = mat2(ca, -sa, sa, ca) * localXY;
           vec3 finalPos = vec3(
             position.x + swirled.x,
-            position.y + swirled.y + sin(aSwirl * 3.0 + eased * 3.14159) * 0.28 * arc,
-            basePos.z + arc * aSwirl * 0.52
+            position.y + swirled.y + sin(aSwirl * 3.0 + formRatio * 3.14159) * 0.28 * arc,
+            basePos.z + arc * aSwirl * 0.56
           );
 
-          vGlow = mix(1.38, 0.88, eased) + arc * 0.45;
+          // 爆炸瞬間與高速飛行中粒子微幅增亮，落位與消散時柔和收斂
+          float speedBoost = mix(arc * 0.52, (1.0 - lp) * 0.65, uMode);
+          vGlow = mix(1.38, 0.88, formRatio) + speedBoost;
           vec4 mv = modelViewMatrix * vec4(finalPos, 1.0);
           gl_PointSize = clamp((aSize * vGlow * 235.0) / max(1.0, -mv.z), 1.3, 42.0);
           gl_Position = projectionMatrix * mv;
@@ -1776,7 +1804,8 @@
         textMat.opacity = 0;
         posAttr.array.set(phrasePoints[startIdx]);
         posAttr.needsUpdate = true;
-        pMat.uniforms.uForm.value = 0;
+        pMat.uniforms.uProgress.value = 0;
+        pMat.uniforms.uMode.value = 0;
         pMat.uniforms.uAlpha.value = 0;
       },
       hide() {
@@ -1792,11 +1821,11 @@
         }
         group.visible = true;
 
-        const cycleDur = 5.15;     // 每句總週期 5.15 秒
-        const formEnd = 0.98;      // 0.00 -> 0.98s：粒子自透明浮現並螺旋凝聚成句
-        const holdEnd = 3.88;      // 0.98 -> 3.88s：清晰展示閱讀（2.90s）
-        const explodeEnd = 4.78;   // 3.88 -> 4.78s：像爆炸般四散並平滑淡出至完全消失
-        // 4.78 -> 5.15s：乾淨留白，下一句開始凝聚時粒子再重新浮現
+        const cycleDur = 5.35;     // 每句總週期 5.35 秒
+        const formEnd = 1.15;      // 0.00 -> 1.15s：粒子自透明浮現 -> 加速飛入 -> 磁吸煞車定格
+        const holdEnd = 4.00;      // 1.15 -> 4.00s：清晰展示閱讀（2.85s）
+        const explodeEnd = 4.98;   // 4.00 -> 4.98s：高初速爆炸四散 -> 阻力減速輕飄 -> 淡出消失
+        // 4.98 -> 5.35s：潔淨留白，下一句匯聚時再重新浮現
 
         const step = Math.floor(localT / cycleDur);
         const phase = localT - step * cycleDur;
@@ -1812,28 +1841,32 @@
         pMat.uniforms.uDrift.value = lt * 1.1;
 
         if (phase < formEnd) {
-          // 凝聚成型：粒子先從透明淡入出現，再邊螺旋凝聚成文字筆畫邊收斂微光
+          // 凝聚成型（線性時間交給 Shader 的 easeGather 計算真實加速與煞車）
           const u = phase / formEnd;
-          const appear = smoothstep(0.0, 0.24, u);
-          pMat.uniforms.uForm.value = easeOutCubic(u);
-          pMat.uniforms.uAlpha.value = masterFade * appear * lerp(0.98, 0.2, smoothstep(0.55, 1.0, u));
-          textMat.opacity = masterFade * smoothstep(0.48, 0.96, u);
+          const appear = smoothstep(0.0, 0.2, u);
+          pMat.uniforms.uMode.value = 0.0;
+          pMat.uniforms.uProgress.value = u;
+          pMat.uniforms.uAlpha.value = masterFade * appear * lerp(0.98, 0.2, smoothstep(0.62, 1.0, u));
+          textMat.opacity = masterFade * smoothstep(0.54, 0.98, u);
         } else if (phase < holdEnd) {
           // 清晰停留閱讀，保留些微呼吸星光
-          pMat.uniforms.uForm.value = 1.0;
+          pMat.uniforms.uMode.value = 0.0;
+          pMat.uniforms.uProgress.value = 1.0;
           pMat.uniforms.uAlpha.value = masterFade * (0.14 + Math.sin(lt * 2.2) * 0.05);
           textMat.opacity = masterFade;
         } else if (phase < explodeEnd) {
-          // 爆炸四散並於後半段平滑淡出至完全消失不見
+          // 爆炸四散（線性時間交給 Shader 的 easeExplode 計算高初速迸射與阻力減速）
           const u = (phase - holdEnd) / (explodeEnd - holdEnd);
-          const fadeInBurst = lerp(0.32, 0.98, smoothstep(0.0, 0.22, u));
-          const fadeOutEnd = 1.0 - smoothstep(0.42, 1.0, u);
-          pMat.uniforms.uForm.value = 1.0 - easeOutCubic(u);
+          const fadeInBurst = lerp(0.32, 1.0, smoothstep(0.0, 0.14, u));
+          const fadeOutEnd = 1.0 - smoothstep(0.38, 1.0, u);
+          pMat.uniforms.uMode.value = 1.0;
+          pMat.uniforms.uProgress.value = u;
           pMat.uniforms.uAlpha.value = masterFade * fadeInBurst * fadeOutEnd;
-          textMat.opacity = masterFade * (1.0 - smoothstep(0.0, 0.32, u));
+          textMat.opacity = masterFade * (1.0 - smoothstep(0.0, 0.24, u));
         } else {
           // 粒子完全消失留白，等待下一句匯聚時再重新出現
-          pMat.uniforms.uForm.value = 0.0;
+          pMat.uniforms.uMode.value = 1.0;
+          pMat.uniforms.uProgress.value = 1.0;
           pMat.uniforms.uAlpha.value = 0.0;
           textMat.opacity = 0.0;
         }
