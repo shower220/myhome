@@ -88,7 +88,7 @@
 
     <ul class="meta">
       <li><strong>正式網址：</strong><a href="https://www.shower.tw/">https://www.shower.tw/</a>（同時支援 <code>/index</code> 與 <code>/index.html</code>）</li>
-      <li><strong>目前版本：</strong><code>v1.14.2</code>（於瀏覽器 Console 輸出）</li>
+      <li><strong>目前版本：</strong><code>v1.14.3</code>（於瀏覽器 Console 輸出）</li>
       <li><strong>存放庫：</strong><code>shower220/myhome</code>（GitHub Pages）</li>
     </ul>
 
@@ -133,6 +133,7 @@
 
     <h2>更新紀錄</h2>
     <ul>
+      <li><strong>v1.14.3</strong>（2026-12-30）：替換主版本循環背景音樂為約 2 分 53 秒的輕快國風慶典曲目（<code>audio/bgm_2027.mp3</code>，經 <code>-14 LUFS</code> 正規化與首尾淡入淡出優化，2.6 MB，快取參數 <code>?v=1.14.3</code>）；<code>realmedia/</code> 版本維持不變。</li>
       <li><strong>v1.14.2</strong>（2026-12-30）：更新主版本循環背景音樂為約 2 分 48 秒的新年交響國風曲目（<code>audio/bgm_2027.mp3</code>，經 <code>-14 LUFS</code> 正規化與首尾淡入淡出優化，2.6 MB，快取參數 <code>?v=1.14.2</code>）；<code>realmedia/</code> 版本依需求維持不變。</li>
       <li><strong>v1.14.1</strong>（2026-12-29）：同步將瑞亞科技版 2 分鐘喜氣循環音樂覆蓋至小雨版主站（<code>audio/bgm_2027.mp3</code>，<code>-14 LUFS</code>，1.8 MB），並更新音檔快取版本參數 <code>?v=1.14.1</code>。</li>
       <li><strong>v1.14.0</strong>（2026-12-27）：背景音樂新增 <strong>重複播放 15 次後自動降音</strong> 機制——透過 <code>timeupdate</code> 精準偵測循環次數，完成 15 次循環後於 <code>2.5</code> 秒內平滑將音量降至原本的 <code>1/3</code>（<code>0.85 → 0.283</code>）；重播時自動歸零並恢復完整音量。</li>
